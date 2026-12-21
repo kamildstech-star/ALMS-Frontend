@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.nuxt/
+.output/
+vendor/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+frontend/dist
+backend/.phpunit.cache/
+dist
