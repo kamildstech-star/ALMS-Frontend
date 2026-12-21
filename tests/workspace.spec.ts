@@ -14,6 +14,29 @@ const types: Record<string, string> = {
 test.beforeEach(async ({ page }) => {
   await page.route('http://alms.test/**', async (route) => {
     const path = new URL(route.request().url()).pathname
+    if (path === '/api/v1/me') {
+      return route.fulfill({
+        json: {
+          data: {
+            user: {
+              id: 1,
+              name: 'Fixture owner',
+              email: 'fixture@example.test',
+            },
+            company: {
+              id: 1,
+              display_name: 'Fixture Company',
+              currency: 'PKR',
+              timezone: 'Asia/Karachi',
+              invoice_prefix: 'INV',
+            },
+            roles: ['owner'],
+            permissions: ['workspace.read', 'users.manage', 'settings.manage'],
+            companies: [{ id: 1, display_name: 'Fixture Company' }],
+          },
+        },
+      })
+    }
     if (path === '/api/v1/health') {
       return route.fulfill({
         status: 503,

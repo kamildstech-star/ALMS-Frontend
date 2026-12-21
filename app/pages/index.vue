@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { businessDate } from '~/utils/workspace'
 
-const today = businessDate()
+const auth = useWorkspaceAuth()
+const today = businessDate(new Date(), auth.session.value?.company.timezone)
 const from = ref(today.slice(0, 7) + '-01')
 const to = ref(today)
 const requested = ref({ from: from.value, to: to.value })
@@ -90,7 +91,9 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
       class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
     >
       <p aria-live="polite">
-        {{ requested.from }} to {{ requested.to }} · PKR · Asia/Karachi
+        {{ requested.from }} to {{ requested.to }} ·
+        {{ auth.session.value?.company.currency ?? 'PKR' }} ·
+        {{ auth.session.value?.company.timezone ?? 'Asia/Karachi' }}
       </p>
       <p aria-live="polite">
         <span

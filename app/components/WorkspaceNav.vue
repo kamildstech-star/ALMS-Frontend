@@ -3,6 +3,10 @@ import { navigation } from '~/utils/workspace'
 defineProps<{ collapsed?: boolean }>()
 defineEmits<{ navigate: [] }>()
 const route = useRoute()
+const auth = useWorkspaceAuth()
+const visible = computed(() =>
+  navigation.filter((item) => item.to !== '/users' || auth.can('users.manage')),
+)
 const groups = [...new Set(navigation.map((item) => item.group))]
 </script>
 
@@ -17,7 +21,7 @@ const groups = [...new Set(navigation.map((item) => item.group))]
       </h2>
       <ul class="space-y-0.5">
         <li
-          v-for="item in navigation.filter((entry) => entry.group === group)"
+          v-for="item in visible.filter((entry) => entry.group === group)"
           :key="item.to"
         >
           <NuxtLink

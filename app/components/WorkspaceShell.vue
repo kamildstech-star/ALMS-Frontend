@@ -1,7 +1,35 @@
 <script setup lang="ts">
 import { navigation } from '~/utils/workspace'
+import { authError } from '~/composables/useWorkspaceAuth'
 
 const route = useRoute()
+const auth = useWorkspaceAuth()
+const actionError = ref('')
+const busy = ref(false)
+async function changeCompany(id: string | number) {
+  if (busy.value) return
+  busy.value = true
+  actionError.value = ''
+  try {
+    await auth.selectCompany(Number(id))
+    await navigateTo('/')
+  } catch (error) {
+    actionError.value = authError(error, 'Could not switch the workspace.')
+  } finally {
+    busy.value = false
+  }
+}
+async function signOut() {
+  busy.value = true
+  actionError.value = ''
+  try {
+    await auth.logout()
+  } catch (error) {
+    actionError.value = authError(error, 'Could not sign out. Try again.')
+  } finally {
+    busy.value = false
+  }
+}
 const compact = ref(false)
 const drawer = ref(false)
 const search = ref(false)
@@ -11,7 +39,11 @@ const current = computed(() =>
 )
 const matches = computed(() => {
   const term = query.value.trim().toLowerCase()
-  return navigation.filter((item) => item.label.toLowerCase().includes(term))
+  return navigation.filter(
+    (item) =>
+      item.label.toLowerCase().includes(term) &&
+      (item.to !== '/users' || auth.can('users.manage')),
+  )
 })
 watch(search, (isOpen) => {
   if (!isOpen) query.value = ''
@@ -48,9 +80,9 @@ watch(
         </span>
         <span v-if="!compact"
           ><strong class="block text-sm tracking-tight">ALMS</strong
-          ><span class="block text-xs text-muted"
-            >Accounts workspace</span
-          ></span
+          ><span class="block text-xs text-muted">{{
+            auth.session.value?.company.display_name ?? 'Accounts workspace'
+          }}</span></span
         >
       </NuxtLink>
       <div class="min-h-0 flex-1 overflow-y-auto">
@@ -158,6 +190,12 @@ watch(
                   icon: 'i-lucide-settings',
                   to: '/settings',
                 },
+                {
+                  label: 'Sign out',
+                  icon: 'i-lucide-log-out',
+                  onSelect: signOut,
+                  disabled: busy,
+                },
               ],
             ]"
           >
@@ -175,6 +213,28 @@ watch(
         tabindex="-1"
         class="mx-auto max-w-[1600px] p-4 focus:outline-none sm:p-7 lg:p-9 print:p-0"
       >
+        <div
+          v-if="(auth.session.value?.companies.length ?? 0) > 1"
+          class="mb-4 max-w-xs print:hidden"
+        >
+          <UFormField label="Active company" name="active_company">
+            <USelect
+              :model-value="auth.session.value?.company.id"
+              :items="
+                auth.session.value?.companies.map((company) => ({
+                  label: company.display_name,
+                  value: company.id,
+                }))
+              "
+              :disabled="busy"
+              class="w-full"
+              @update:model-value="changeCompany"
+            />
+          </UFormField>
+        </div>
+        <p v-if="actionError" role="alert" class="mb-4 text-sm text-error">
+          {{ actionError }}
+        </p>
         <slot />
       </main>
     </div>

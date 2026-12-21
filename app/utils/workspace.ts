@@ -78,9 +78,9 @@ export const navigation = [
   },
 ] as const
 
-export const businessDate = (date = new Date()) =>
+export const businessDate = (date = new Date(), timeZone = 'Asia/Karachi') =>
   new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Karachi',
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
