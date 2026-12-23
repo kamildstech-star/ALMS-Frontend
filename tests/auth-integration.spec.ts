@@ -40,6 +40,16 @@ test('same-origin sign in, settings, member creation, role denial and logout', a
   await expect(page.getByLabel('ظاہری نام')).toHaveValue('CI Workspace')
   await page.getByTestId('language-en').click()
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
+  await page.getByTestId('document-language-ur').click()
+  await page.getByRole('button', { name: 'Save settings' }).click()
+  await expect(page.getByText('Company settings saved.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('document-language-ur')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.getByTestId('document-language-en').click()
   await page.getByLabel('Display name').fill('CI Updated Workspace')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByText('Company settings saved.')).toBeVisible()

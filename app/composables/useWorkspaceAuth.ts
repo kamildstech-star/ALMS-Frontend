@@ -7,6 +7,7 @@ export interface CompanySettings {
   currency: string
   timezone: string
   invoice_prefix: string
+  document_language?: 'en' | 'ur'
   logo_url: string | null
 }
 

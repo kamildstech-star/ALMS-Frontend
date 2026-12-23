@@ -9,6 +9,7 @@ const form = reactive({
   phone: auth.session.value?.company.phone ?? '',
   invoice_prefix: auth.session.value?.company.invoice_prefix ?? 'INV',
   timezone: auth.session.value?.company.timezone ?? 'Asia/Karachi',
+  document_language: auth.session.value?.company.document_language ?? 'en',
 })
 const error = ref('')
 const notice = ref('')
@@ -152,6 +153,45 @@ async function upload() {
             required
             class="w-full"
         /></UFormField>
+        <UFormField
+          name="document_language"
+          :label="t('Invoice & voucher language')"
+          :hint="
+            t(
+              'Applies to PDF and print, independently of the interface language.',
+            )
+          "
+          class="sm:col-span-2"
+        >
+          <div
+            class="flex flex-wrap gap-2"
+            role="group"
+            :aria-label="t('Invoice & voucher language')"
+            dir="ltr"
+          >
+            <UButton
+              data-testid="document-language-en"
+              type="button"
+              color="neutral"
+              :variant="form.document_language === 'en' ? 'solid' : 'outline'"
+              :aria-pressed="form.document_language === 'en'"
+              :disabled="!editable || busy"
+              @click="form.document_language = 'en'"
+              >English</UButton
+            >
+            <UButton
+              data-testid="document-language-ur"
+              type="button"
+              color="neutral"
+              :variant="form.document_language === 'ur' ? 'solid' : 'outline'"
+              :aria-pressed="form.document_language === 'ur'"
+              :disabled="!editable || busy"
+              lang="ur"
+              @click="form.document_language = 'ur'"
+              >اردو</UButton
+            >
+          </div>
+        </UFormField>
         <div class="sm:col-span-2">
           <UButton v-if="editable" type="submit" :loading="busy">{{
             t('Save settings')
