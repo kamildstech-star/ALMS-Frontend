@@ -296,6 +296,43 @@ const printUrl = computed(() =>
       })
     : undefined,
 )
+async function printReport() {
+  if (!printUrl.value || exporting.value || !canExport.value) return
+  const popup = window.open('', '_blank')
+  if (!popup) {
+    error.value = 'Allow popups to open the print view.'
+    return
+  }
+  popup.opener = null
+  exporting.value = true
+  error.value = ''
+  try {
+    const reply = await fetch(printUrl.value, {
+      credentials: 'same-origin',
+      headers: { Accept: 'text/html, application/json' },
+      cache: 'no-store',
+    })
+    if (
+      !reply.ok ||
+      !reply.headers.get('content-type')?.includes('text/html')
+    ) {
+      throw {
+        statusCode: reply.status,
+        data: await reply.json().catch(() => ({})),
+      }
+    }
+    const html = await reply.text()
+    popup.document.open()
+    popup.document.write(html)
+    popup.document.close()
+    popup.focus()
+  } catch (cause) {
+    popup.close()
+    error.value = describe(cause, 'Could not open the print view.')
+  } finally {
+    exporting.value = false
+  }
+}
 async function saveFile(id: string, format: Export['format']) {
   const reply = await fetch('/api/v1/exports/' + id + '/download', {
     credentials: 'same-origin',
@@ -349,14 +386,43 @@ async function downloadAgain() {
     exporting.value = false
   }
 }
-function display(v: string | number | null | undefined) {
+function display(v: string | number | null | undefined, key?: string) {
   if (v === null || v === undefined || v === '') return '—'
   const text = String(v)
-  if (/^-?\d+\.\d{2}$/.test(text)) {
+  if (
+    (!key ||
+      [
+        'amount',
+        'settled',
+        'outstanding',
+        'debit',
+        'credit',
+        'running',
+        'cash_in',
+        'cash_out',
+        'opening',
+        'received',
+        'paid',
+        'refund_in',
+        'refund_out',
+        'subledger',
+        'control',
+        'difference',
+        'not_due',
+        '1_30',
+        '31_60',
+        '61_90',
+        '91_plus',
+        'brought_forward',
+      ].includes(key)) &&
+    /^-?\d+\.\d{2}$/.test(text)
+  ) {
     const [whole, cents] = text.split('.')
     return (whole ?? '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + cents
   }
-  return text.replaceAll('_', ' ')
+  return key && ['status', 'kind', 'operation', 'type', 'bucket'].includes(key)
+    ? text.replaceAll('_', ' ')
+    : text
 }
 onMounted(() => run())
 useSeoMeta({ title: 'Reports | ALMS' })
@@ -528,9 +594,7 @@ useSeoMeta({ title: 'Reports | ALMS' })
                   variant="outline"
                   color="neutral"
                   :disabled="!printUrl || loading || exporting"
-                  :to="printUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  @click="printReport"
                   >Print</UButton
                 >
               </div>
@@ -595,7 +659,7 @@ useSeoMeta({ title: 'Reports | ALMS' })
                       row[k] === 'discrepancy' ? 'font-semibold text-error' : ''
                     "
                   >
-                    {{ display(row[k]) }}
+                    {{ display(row[k], String(k)) }}
                   </td>
                   <td v-if="row.journal_id" class="p-2">
                     <UButton

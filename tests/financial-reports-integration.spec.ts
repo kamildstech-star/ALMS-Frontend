@@ -16,7 +16,9 @@ test('filtered financial reports, full exports, reconciliation and permission co
   )
   if (!url || !password) return
   await page.goto(url + '/sign-in')
-  await page.getByLabel('Email', { exact: true }).fill('ci-owner@example.test')
+  await page
+    .getByLabel('Email', { exact: true })
+    .fill('ci-report-owner@example.test')
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(
@@ -147,7 +149,7 @@ test('filtered financial reports, full exports, reconciliation and permission co
     ).toBeVisible()
   }
   const popupPromise = page.waitForEvent('popup')
-  await page.getByRole('link', { name: 'Print', exact: true }).click()
+  await page.getByRole('button', { name: 'Print', exact: true }).click()
   const popup = await popupPromise
   await expect(popup.getByText('22 rows', { exact: false })).toBeVisible()
   await expect(popup.getByText('2160.00', { exact: true })).toBeVisible()
