@@ -345,15 +345,50 @@ async function changeLedger(page = 1) {
     detailBusy.value = false
   }
 }
-const exportUrl = computed(() =>
-  detail.value
-    ? path.value +
-      '/' +
-      detail.value.id +
-      '/ledger/export?' +
-      new URLSearchParams({ as_of: asOf.value })
-    : '',
-)
+const exporting = ref(false)
+async function downloadStatement() {
+  if (!detail.value || !canExport.value || exporting.value || detailBusy.value)
+    return
+  exporting.value = true
+  detailError.value = ''
+  try {
+    const id = detail.value.id
+    const cutoff = asOf.value
+    const response = await fetch(
+      path.value +
+        '/' +
+        id +
+        '/ledger/export?' +
+        new URLSearchParams({ as_of: cutoff }),
+      {
+        credentials: 'same-origin',
+        headers: { Accept: 'text/csv, application/json' },
+        cache: 'no-store',
+      },
+    )
+    if (
+      !response.ok ||
+      !response.headers.get('content-type')?.includes('text/csv')
+    ) {
+      throw new Error('Export request failed: ' + response.status)
+    }
+    const href = URL.createObjectURL(await response.blob())
+    const link = document.createElement('a')
+    link.href = href
+    link.download = props.entity + '-' + id + '-' + cutoff + '.csv'
+    document.body.append(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(href), 3000)
+  } catch (cause) {
+    detailError.value = describe(
+      cause,
+      'Could not download CSV. Refresh and try again.',
+    )
+  } finally {
+    exporting.value = false
+  }
+}
 onMounted(() => load())
 </script>
 
@@ -768,12 +803,13 @@ onMounted(() => load())
         >
         <UButton
           v-if="canExport"
-          :to="exportUrl"
-          external
+          type="button"
+          :loading="exporting"
           variant="outline"
           color="neutral"
           icon="i-lucide-download"
           :disabled="detailBusy"
+          @click="downloadStatement"
           >Export CSV</UButton
         >
       </form>

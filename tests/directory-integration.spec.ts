@@ -9,6 +9,7 @@ test('real party and cash account opening, reload, export, archive guard and vie
   page,
   browser,
 }, info) => {
+  test.setTimeout(60000)
   test.skip(
     !url || !password,
     'Requires the disposable MySQL and Nginx integration stack',
@@ -55,8 +56,13 @@ test('real party and cash account opening, reload, export, archive guard and vie
   await page.getByRole('button', { name: party, exact: true }).click()
   await expect(page.getByTestId('balance-ar')).toHaveText('PKR 5,000.00')
   await expect(page.getByTestId('balance-ap')).toHaveText('PKR 25,000.00')
-  const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Export CSV' }).click()
+  const downloadPromise = page.waitForEvent('download', { timeout: 15000 })
+  const responsePromise = page.waitForResponse(
+    (r) => r.url().includes('/ledger/export?'),
+    { timeout: 12000 },
+  )
+  await page.getByRole('button', { name: 'Export CSV' }).click()
+  expect((await responsePromise).status()).toBe(200)
   const file = await downloadPromise
   const filePath = await file.path()
   expect(filePath).not.toBeNull()
@@ -133,9 +139,9 @@ test('real party and cash account opening, reload, export, archive guard and vie
     ).toHaveCount(0)
     await viewer.getByRole('button', { name: party, exact: true }).click()
     await expect(viewer.getByTestId('balance-ar')).toHaveText('PKR 5,000.00')
-    await expect(viewer.getByRole('link', { name: 'Export CSV' })).toHaveCount(
-      0,
-    )
+    await expect(
+      viewer.getByRole('button', { name: 'Export CSV' }),
+    ).toHaveCount(0)
   } finally {
     await viewer.close()
   }
