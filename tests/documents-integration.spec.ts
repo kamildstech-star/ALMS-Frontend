@@ -48,8 +48,7 @@ test('real invoice draft, post, reload, protected PDF download, credit and print
   await page.getByRole('button', { name: 'New sales invoice' }).click()
   await page.getByLabel('Find party').fill(name)
   await page.getByRole('button', { name: 'Find', exact: true }).click()
-  await page.getByRole('combobox', { name: 'Party', exact: true }).click()
-  await page.getByRole('option', { name, exact: true }).click()
+  await page.locator('#document-party').selectOption({ label: name })
   await page.getByLabel('Document date').fill('2020-01-01')
   await page
     .getByLabel('Item 1', { exact: true })

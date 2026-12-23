@@ -177,9 +177,6 @@ const preview = computed(() => {
   }
   return sum > 0n && sum <= 999999999999999999n ? centsString(sum) : null
 })
-const contactOptions = computed(() =>
-  contacts.value.map((p) => ({ label: p.name, value: p.id })),
-)
 async function load(page = 1) {
   if (loading.value) return
   loading.value = true
@@ -585,13 +582,24 @@ onMounted(() => load())
                 >
               </div></UFormField
             >
-            <UFormField label="Party" name="party_id" required
-              ><USelect
-                v-model="form.party_id"
-                :items="contactOptions"
-                placeholder="Choose party"
-                class="w-full"
-            /></UFormField>
+            <label for="document-party" class="block text-sm font-medium"
+              >Party <span class="text-error">*</span></label
+            >
+            <select
+              id="document-party"
+              v-model.number="form.party_id"
+              class="w-full rounded-md border border-default bg-default px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary"
+              required
+            >
+              <option :value="0" disabled>Choose party</option>
+              <option
+                v-for="contact in contacts"
+                :key="contact.id"
+                :value="contact.id"
+              >
+                {{ contact.name }}
+              </option>
+            </select>
             <p class="text-xs text-muted">
               Active {{ side === 'ar' ? 'customers' : 'suppliers' }} only.
               Search to find more records.
