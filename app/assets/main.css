@@ -1,2 +1,25 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
+
+/* Logical layout mirrors the shell and all tables. Numeric identifiers and
+   monetary amounts retain their original order in Urdu. */
+html[lang='ur'] {
+  font-family: 'Noto Sans Arabic', Arial, sans-serif;
+}
+html[lang='ur'] body {
+  font-family: 'Noto Sans Arabic', Arial, sans-serif;
+}
+html[dir='rtl'] .tabular-nums,
+html[dir='rtl'] input[type='date'],
+html[dir='rtl'] input[type='number'],
+html[dir='rtl'] input[type='email'],
+html[dir='rtl'] input[type='password'],
+html[dir='rtl'] input[inputmode='decimal'],
+html[dir='rtl'] input[inputmode='numeric'] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+html[lang='ur'] .uppercase {
+  text-transform: none;
+  letter-spacing: normal;
+}

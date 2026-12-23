@@ -43,6 +43,11 @@ test.beforeEach(async ({ page }) => {
         json: { code: 'service_unavailable' },
       })
     }
+    if (path.startsWith('/api/'))
+      return route.fulfill({
+        status: 503,
+        json: { code: 'service_unavailable' },
+      })
     let file = resolve(output, '.' + path)
     if (file !== output && !file.startsWith(output + sep)) return route.abort()
     if (!(await stat(file).catch(() => null))?.isFile())
@@ -129,4 +134,102 @@ test('keyboard skip link, date selection, dark theme and search dismissal', asyn
   await page.getByRole('button', { name: 'Search workspace' }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('Urdu switch localizes navigation, mirrors sidebar, persists and restores English', async ({
+  page,
+}, info) => {
+  test.setTimeout(120000)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto('http://alms.test/')
+  await expect(
+    page.getByRole('heading', { name: 'Accounts dashboard' }),
+  ).toBeVisible()
+  await page.getByTestId('language-ur').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ur')
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(
+    page.getByRole('heading', { name: 'اکاؤنٹس ڈیش بورڈ' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'تاریخیں لاگو کریں' }),
+  ).toBeVisible()
+  await expect(page.getByText('Fixture Company')).toBeVisible()
+  const sidebar = await page.locator('aside').boundingBox()
+  expect(sidebar?.x).toBeGreaterThan(1000)
+  await page.screenshot({
+    path: info.outputPath('urdu-desktop.png'),
+    fullPage: true,
+  })
+  await page.getByRole('button', { name: 'ورک اسپیس میں تلاش' }).click()
+  await page.getByRole('searchbox', { name: 'سیکشنز تلاش کریں' }).fill('رپورٹس')
+  await page
+    .getByRole('dialog')
+    .getByRole('link', { name: 'رپورٹس', exact: true })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: 'رپورٹس', exact: true }),
+  ).toBeVisible()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(
+    page.getByRole('heading', { name: 'رپورٹس', exact: true }),
+  ).toBeVisible()
+  for (const [path, title] of [
+    ['/parties', 'فریقین'],
+    ['/accounts', 'نقد اور بینک اکاؤنٹس'],
+    ['/receivables', 'قابل وصول'],
+    ['/payables', 'واجب الادا'],
+    ['/invoices', 'فروخت کی انوائسز'],
+    ['/bills', 'سپلائر بلز'],
+    ['/payments', 'ادائیگیاں'],
+    ['/ledgers', 'کھاتے'],
+    ['/users', 'صارفین اور کردار'],
+    ['/settings', 'کمپنی کی ترتیبات'],
+  ]) {
+    await page.goto('http://alms.test' + path)
+    await expect(
+      page.getByRole('heading', { level: 1, name: title, exact: true }),
+    ).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  }
+  await page.setViewportSize({ width: 375, height: 900 })
+  await page.getByRole('button', { name: 'مینو کھولیں' }).click()
+  const drawer = page.getByRole('dialog', { name: 'ورک اسپیس کے حصے' })
+  await expect(drawer).toBeVisible()
+  await drawer.getByRole('link', { name: 'ڈیش بورڈ', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'اکاؤنٹس ڈیش بورڈ' }),
+  ).toBeVisible()
+  expect(
+    await page
+      .locator('body')
+      .evaluate((element) => element.scrollWidth <= window.innerWidth),
+  ).toBe(true)
+  await page.screenshot({
+    path: info.outputPath('urdu-mobile.png'),
+    fullPage: true,
+  })
+  await page.getByTestId('language-en').click()
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
+  await expect(
+    page.getByRole('heading', { name: 'Accounts dashboard' }),
+  ).toBeVisible()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+})
+
+test('language toggle works before authentication', async ({ page }) => {
+  await page.goto('http://alms.test/sign-in')
+  await page.getByTestId('language-ur').click()
+  await expect(
+    page.getByRole('heading', { name: 'اپنے ورک اسپیس میں لاگ ان کریں' }),
+  ).toBeVisible()
+  await expect(page.getByLabel('ای میل', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await page.getByTestId('language-en').click()
+  await expect(
+    page.getByRole('heading', { name: 'Sign in to your workspace' }),
+  ).toBeVisible()
 })

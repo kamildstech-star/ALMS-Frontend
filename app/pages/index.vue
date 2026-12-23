@@ -3,6 +3,7 @@ import VueApexCharts from 'vue3-apexcharts'
 import type { ApexOptions } from 'apexcharts'
 import { authError } from '~/composables/useWorkspaceAuth'
 import { businessDate } from '~/utils/workspace'
+const { t } = useAlmsLocale()
 
 type Direction = 'ar' | 'ap'
 type Totals = Record<
@@ -141,11 +142,11 @@ async function load(apply = false) {
 }
 const series = computed(() => [
   {
-    name: 'Cash inflow',
+    name: t('Cash inflow'),
     data: (data.value?.chart ?? []).map((v) => Number(v.in)),
   },
   {
-    name: 'Cash outflow',
+    name: t('Cash outflow'),
     data: (data.value?.chart ?? []).map((v) => Number(v.out)),
   },
 ])
@@ -197,7 +198,7 @@ onMounted(() => {
   window.addEventListener('focus', refreshOnFocus)
 })
 onUnmounted(() => window.removeEventListener('focus', refreshOnFocus))
-useSeoMeta({ title: 'Dashboard | ALMS' })
+useSeoMeta({ title: () => t('Dashboard | ALMS') })
 </script>
 
 <template>
@@ -207,25 +208,25 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
         <p
           class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"
         >
-          Overview
+          {{ t('Overview') }}
         </p>
         <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Accounts dashboard
+          {{ t('Accounts dashboard') }}
         </h1>
         <p class="mt-2 text-sm text-muted">
-          Live posted balances and cash activity, in one place.
+          {{ t('Live posted balances and cash activity, in one place.') }}
         </p>
       </div>
       <form
         class="grid grid-cols-2 gap-2 sm:flex sm:items-end"
-        aria-label="Dashboard date range"
+        :aria-label="t('Dashboard date range')"
         @submit.prevent="load(true)"
       >
-        <UFormField label="From" name="from"
+        <UFormField :label="t('From')" name="from"
           ><UInput v-model="from" type="date" required class="w-full"
         /></UFormField>
         <UFormField
-          label="To"
+          :label="t('To')"
           name="to"
           :error="
             dateError && from && to ? 'Use a date on or after From.' : undefined
@@ -240,7 +241,7 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
           :disabled="dateError"
           :loading="busy"
           class="col-span-2 justify-center"
-          >Apply dates</UButton
+          >{{ t('Apply dates') }}</UButton
         >
       </form>
     </div>
@@ -248,7 +249,7 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
       class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
     >
       <p aria-live="polite">
-        {{ requested.from }} to {{ requested.to }} ·
+        {{ requested.from }} {{ t('to') }} {{ requested.to }} ·
         {{ data?.currency ?? auth.session.value?.company.currency ?? 'PKR' }} ·
         {{
           data?.timezone ??
@@ -258,14 +259,18 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
       </p>
       <div class="flex items-center gap-2">
         <span role="status">{{
-          busy ? 'Loading balances…' : data ? 'Live data' : 'API not connected'
+          busy
+            ? t('Loading balances…')
+            : data
+              ? t('Live data')
+              : t('API not connected')
         }}</span><UButton
           size="xs"
           variant="ghost"
           icon="i-lucide-refresh-cw"
           :loading="busy"
           @click="load()"
-          >Refresh</UButton
+          >{{ t('Refresh') }}</UButton
         >
       </div>
     </div>
@@ -274,12 +279,12 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
       role="alert"
       class="rounded-lg border border-error/30 bg-error/5 p-3 text-sm text-error"
     >
-      {{ error }}
+      {{ t(error) }}
     </p>
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <UCard v-for="card in cards" :key="card.key" class="min-w-0 bg-default">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-semibold">{{ card.title }}</h2>
+          <h2 class="text-sm font-semibold">{{ t(card.title) }}</h2>
           <span
             class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"
             ><UIcon :name="card.icon" class="size-4"
@@ -288,16 +293,16 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
         <p
           class="mt-4 break-all text-2xl font-semibold tabular-nums"
           :data-testid="'kpi-' + card.key"
-          :aria-label="data ? undefined : 'Data not yet available'"
+          :aria-label="data ? undefined : t('Data not yet available')"
         >
           {{ money(data?.totals[card.key]) }}
         </p>
         <div class="mt-2 flex items-center justify-between gap-2 text-xs">
-          <p class="text-muted">{{ card.detail }}</p>
+          <p class="text-muted">{{ t(card.detail) }}</p>
           <NuxtLink
             :to="card.href"
             class="font-medium text-primary hover:underline"
-            >View</NuxtLink
+            >{{ t('View') }}</NuxtLink
           >
         </div>
       </UCard>
@@ -305,10 +310,13 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
       <UCard class="min-w-0 xl:col-span-8">
         <template #header
-          ><h2 class="font-semibold">Cash flow</h2>
+          ><h2 class="font-semibold">{{ t('Cash flow') }}</h2>
           <p class="mt-1 text-xs text-muted">
-            Actual inflows and outflows, including refunds and dated reversals.
-            Opening cash is separate.
+            {{
+              t(
+                'Actual inflows and outflows, including refunds and dated reversals. Opening cash is separate.',
+              )
+            }}
           </p></template
         >
         <div
@@ -325,15 +333,15 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
           />
           <details class="mt-2">
             <summary class="cursor-pointer text-sm text-primary">
-              View exact chart values
+              {{ t('View exact chart values') }}
             </summary>
             <div class="max-h-64 overflow-auto">
               <table class="w-full text-sm">
                 <thead>
-                  <tr class="text-left">
-                    <th>Date</th>
-                    <th class="text-right">In</th>
-                    <th class="text-right">Out</th>
+                  <tr class="text-start">
+                    <th>{{ t('Date') }}</th>
+                    <th class="text-end">{{ t('In') }}</th>
+                    <th class="text-end">{{ t('Out') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -343,8 +351,8 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
                     class="border-b border-default"
                   >
                     <td>{{ row.date }}</td>
-                    <td class="text-right tabular-nums">{{ money(row.in) }}</td>
-                    <td class="text-right tabular-nums">
+                    <td class="text-end tabular-nums">{{ money(row.in) }}</td>
+                    <td class="text-end tabular-nums">
                       {{ money(row.out) }}
                     </td>
                   </tr>
@@ -359,13 +367,13 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
         >
           {{
             data
-              ? 'No cash movements in this period.'
-              : 'Cash flow unavailable.'
+              ? t('No cash movements in this period.')
+              : t('Cash flow unavailable.')
           }}
         </div>
         <div class="mt-4 grid grid-cols-2 gap-2 border-t border-default pt-3">
           <div v-for="item in cashItems" :key="item.key">
-            <p class="text-xs text-muted">{{ item.label }}</p>
+            <p class="text-xs text-muted">{{ t(item.label) }}</p>
             <p class="break-all text-sm font-semibold tabular-nums">
               {{ money(data?.totals[item.key]) }}
             </p>
@@ -374,9 +382,9 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
       </UCard>
       <UCard class="min-w-0 xl:col-span-4">
         <template #header
-          ><h2 class="font-semibold">Cash & bank balance</h2>
+          ><h2 class="font-semibold">{{ t('Cash & bank balance') }}</h2>
           <p class="mt-1 text-xs text-muted">
-            Closing balance at end date
+            {{ t('Closing balance at end date') }}
           </p></template
         >
         <p
@@ -385,25 +393,27 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
         >
           {{ money(data?.totals.cash) }}
         </p>
-        <NuxtLink to="/accounts" class="mt-2 inline-block text-sm text-primary"
-          >Account statements →</NuxtLink
+        <NuxtLink
+          to="/accounts"
+          class="mt-2 inline-block text-sm text-primary"
+          >{{ t('Account statements →') }}</NuxtLink
         >
         <div class="mt-5 space-y-4 border-t border-default pt-4">
           <div>
-            <p class="text-xs text-muted">Customer advances</p>
+            <p class="text-xs text-muted">{{ t('Customer advances') }}</p>
             <p class="break-all font-semibold tabular-nums">
               {{ money(data?.totals.customer_advance) }}
             </p>
           </div>
           <div>
-            <p class="text-xs text-muted">Supplier advances</p>
+            <p class="text-xs text-muted">{{ t('Supplier advances') }}</p>
             <p class="break-all font-semibold tabular-nums">
               {{ money(data?.totals.supplier_advance) }}
             </p>
           </div>
         </div>
         <p class="mt-3 text-xs text-muted">
-          Advances are reported separately, not netted against dues.
+          {{ t('Advances are reported separately, not netted against dues.') }}
         </p>
       </UCard>
     </div>
@@ -414,9 +424,11 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
         class="min-w-0"
       >
         <template #header
-          ><h2 class="font-semibold">{{ direction.label }} aging</h2>
+          ><h2 class="font-semibold">
+            {{ t(direction.label) }} {{ t('aging') }}
+          </h2>
           <p class="text-xs text-muted">
-            Remaining due at cutoff, grouped by overdue days
+            {{ t('Remaining due at cutoff, grouped by overdue days') }}
           </p></template
         >
         <dl class="divide-y divide-default">
@@ -425,9 +437,9 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
             :key="key"
             class="flex items-center justify-between gap-2 py-2.5 text-sm"
           >
-            <dt class="text-muted">{{ label }}</dt>
+            <dt class="text-muted">{{ t(label) }}</dt>
             <dd
-              class="break-all text-right tabular-nums"
+              class="break-all text-end tabular-nums"
               :data-testid="'age-' + direction.key + '-' + key"
             >
               {{ money(data?.aging[direction.key][key]) }}
@@ -439,7 +451,7 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
           role="alert"
           class="mt-3 text-sm text-error"
         >
-          Aging does not reconcile with the ledger. Difference:
+          {{ t('Aging does not reconcile with the ledger. Difference:') }}
           {{ money(data.aging_difference[direction.key]) }}
         </p>
       </UCard>
@@ -451,7 +463,7 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
         class="min-w-0"
       >
         <template #header
-          ><h2 class="font-semibold">{{ direction.top }}</h2></template
+          ><h2 class="font-semibold">{{ t(direction.top) }}</h2></template
         >
         <ul
           v-if="data?.top[direction.key].length"
@@ -480,25 +492,25 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
           </li>
         </ul>
         <p v-else class="text-sm text-muted">
-          {{ data ? 'No outstanding balances.' : 'Unavailable.' }}
+          {{ data ? t('No outstanding balances.') : t('Unavailable.') }}
         </p>
       </UCard>
     </div>
     <UCard class="min-w-0">
       <template #header
-        ><h2 class="font-semibold">Recent transactions</h2>
+        ><h2 class="font-semibold">{{ t('Recent transactions') }}</h2>
         <p class="text-xs text-muted">
-          Latest posted journals within selected dates
+          {{ t('Latest posted journals within selected dates') }}
         </p></template
       >
       <div class="overflow-x-auto">
         <table class="w-full min-w-96 text-sm">
-          <thead class="border-b border-default text-left text-xs text-muted">
+          <thead class="border-b border-default text-start text-xs text-muted">
             <tr>
-              <th class="p-2">Date</th>
-              <th class="p-2">Reference</th>
-              <th class="p-2">Type</th>
-              <th class="p-2 text-right">Amount</th>
+              <th class="p-2">{{ t('Date') }}</th>
+              <th class="p-2">{{ t('Reference') }}</th>
+              <th class="p-2">{{ t('Type') }}</th>
+              <th class="p-2 text-end">{{ t('Amount') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -513,8 +525,8 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
                   row.number
                 }}</UButton>
               </td>
-              <td class="p-2">{{ row.operation.replaceAll('_', ' ') }}</td>
-              <td class="p-2 text-right tabular-nums">
+              <td class="p-2">{{ t(row.operation.replaceAll('_', ' ')) }}</td>
+              <td class="p-2 text-end tabular-nums">
                 {{ money(row.amount) }}
               </td>
             </tr>
@@ -524,8 +536,8 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
       <p v-if="!data?.recent.length" class="p-4 text-center text-sm text-muted">
         {{
           data
-            ? 'No posted transactions in this period.'
-            : 'Transaction history unavailable.'
+            ? t('No posted transactions in this period.')
+            : t('Transaction history unavailable.')
         }}
       </p>
     </UCard>

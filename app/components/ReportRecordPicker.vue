@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { authError } from '~/composables/useWorkspaceAuth'
+const { t } = useAlmsLocale()
 const props = defineProps<{
   entity: 'parties' | 'accounts'
   label: string
@@ -57,13 +58,13 @@ onMounted(() => load())
     <label
       class="block text-xs font-medium text-muted"
       :for="'report-search-' + entity"
-      >Search {{ label.toLowerCase() }}</label
+      >{{ t('Search') }} {{ t(label.toLowerCase()) }}</label
     >
     <div class="flex gap-1">
       <UInput
         :id="'report-search-' + entity"
         v-model="search"
-        placeholder="Type a name"
+        :placeholder="t('Type a name')"
         class="min-w-0 flex-1"
         @keydown.enter.prevent="load()"
       /><UButton
@@ -73,11 +74,11 @@ onMounted(() => load())
         color="neutral"
         :loading="busy"
         @click="load()"
-        >Find</UButton
+        >{{ t('Find') }}</UButton
       >
     </div>
     <label class="block text-sm font-medium" :for="'report-select-' + entity">{{
-      label
+      t(label)
     }}</label>
     <select
       :id="'report-select-' + entity"
@@ -86,13 +87,13 @@ onMounted(() => load())
       class="w-full rounded-md border border-default bg-default px-2 py-2 text-sm"
     >
       <option value="">
-        {{ required ? 'Select a record' : 'All records' }}
+        {{ required ? t('Select a record') : t('All records') }}
       </option>
       <option v-for="o in list" :key="o.id" :value="String(o.id)">
         {{ o.name }}
       </option>
     </select>
-    <p v-if="error" role="alert" class="text-xs text-error">{{ error }}</p>
+    <p v-if="error" role="alert" class="text-xs text-error">{{ t(error) }}</p>
     <div v-if="meta.last_page > 1" class="flex items-center gap-2 text-xs">
       <UButton
         type="button"
@@ -100,15 +101,15 @@ onMounted(() => load())
         variant="ghost"
         :disabled="busy || meta.current_page <= 1"
         @click="load(meta.current_page - 1)"
-        >Prev</UButton
-      ><span>{{ meta.current_page }} / {{ meta.last_page }}</span
+        >{{ t('Prev') }}</UButton><span
+        >{{ meta.current_page }} / {{ meta.last_page }}</span
       ><UButton
         type="button"
         size="xs"
         variant="ghost"
         :disabled="busy || meta.current_page >= meta.last_page"
         @click="load(meta.current_page + 1)"
-        >Next</UButton
+        >{{ t('Next') }}</UButton
       >
     </div>
   </div>

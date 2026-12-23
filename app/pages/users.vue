@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { authError, type WorkspaceMember } from '~/composables/useWorkspaceAuth'
+const { t, options } = useAlmsLocale()
 const auth = useWorkspaceAuth()
 const allowed = computed(() => auth.can('users.manage'))
 const owner = computed(
@@ -19,7 +20,7 @@ const loading = ref(false)
 const saving = ref(false)
 const form = reactive({ name: '', email: '', password: '', role: 'viewer' })
 const roleSelection = reactive<Record<number, string>>({})
-useSeoMeta({ title: 'Users | ALMS' })
+useSeoMeta({ title: () => t('Users | ALMS') })
 async function load() {
   if (!allowed.value) return
   loading.value = true
@@ -95,32 +96,34 @@ onMounted(load)
       <p
         class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"
       >
-        Administration
+        {{ t('Administration') }}
       </p>
-      <h1 class="text-3xl font-semibold tracking-tight">Users and roles</h1>
+      <h1 class="text-3xl font-semibold tracking-tight">
+        {{ t('Users and roles') }}
+      </h1>
       <p class="mt-2 text-sm text-muted">
-        Access is scoped to the active company.
+        {{ t('Access is scoped to the active company.') }}
       </p>
     </div>
     <p v-if="!allowed" role="status" class="text-sm text-muted">
-      You do not have permission to manage users.
+      {{ t('You do not have permission to manage users.') }}
     </p>
     <template v-else>
-      <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
+      <p v-if="error" role="alert" class="text-sm text-error">{{ t(error) }}</p>
       <p v-if="notice" role="status" class="text-sm text-success">
-        {{ notice }}
+        {{ t(notice) }}
       </p>
       <UCard>
-        <h2 class="mb-3 font-semibold">Add a workspace member</h2>
+        <h2 class="mb-3 font-semibold">{{ t('Add a workspace member') }}</h2>
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="add">
-          <UFormField name="name" label="Name" required
+          <UFormField name="name" :label="t('Name')" required
             ><UInput
               v-model="form.name"
               required
               maxlength="120"
               class="w-full"
           /></UFormField>
-          <UFormField name="email" label="Email" required
+          <UFormField name="email" :label="t('Email')" required
             ><UInput
               v-model="form.email"
               required
@@ -130,8 +133,8 @@ onMounted(load)
           /></UFormField>
           <UFormField
             name="password"
-            label="Password"
-            hint="12 characters or more"
+            :label="t('Password')"
+            :hint="t('12 characters or more')"
             required
             ><UInput
               v-model="form.password"
@@ -142,26 +145,31 @@ onMounted(load)
               maxlength="72"
               class="w-full"
           /></UFormField>
-          <UFormField name="role" label="Role" required
-            ><USelect v-model="form.role" :items="roles" class="w-full"
+          <UFormField name="role" :label="t('Role')" required
+            ><USelect
+              v-model="form.role"
+              :items="options(roles)"
+              class="w-full"
           /></UFormField>
           <div class="sm:col-span-2">
-            <UButton type="submit" :loading="saving">Add member</UButton>
+            <UButton type="submit" :loading="saving">{{
+              t('Add member')
+            }}</UButton>
           </div>
         </form>
       </UCard>
       <UCard>
-        <h2 class="mb-3 font-semibold">Workspace members</h2>
+        <h2 class="mb-3 font-semibold">{{ t('Workspace members') }}</h2>
         <p v-if="loading" role="status" class="text-sm text-muted">
-          Loading members…
+          {{ t('Loading members…') }}
         </p>
         <div v-else class="overflow-x-auto">
-          <table class="w-full min-w-[480px] text-left text-sm">
+          <table class="w-full min-w-[480px] text-start text-sm">
             <thead class="border-b border-default text-muted">
               <tr>
-                <th scope="col" class="p-2">Name</th>
-                <th scope="col" class="p-2">Email</th>
-                <th scope="col" class="p-2">Role</th>
+                <th scope="col" class="p-2">{{ t('Name') }}</th>
+                <th scope="col" class="p-2">{{ t('Email') }}</th>
+                <th scope="col" class="p-2">{{ t('Role') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-default">
@@ -172,8 +180,8 @@ onMounted(load)
                   <div v-if="canChange(member)" class="flex items-center gap-2">
                     <USelect
                       v-model="roleSelection[member.id]"
-                      :items="roles"
-                      :aria-label="'Role for ' + member.name"
+                      :items="options(roles)"
+                      :aria-label="t('Role for ' + member.name)"
                     />
                     <UButton
                       variant="outline"
@@ -182,17 +190,17 @@ onMounted(load)
                         saving || roleSelection[member.id] === member.roles[0]
                       "
                       @click="saveRole(member)"
-                      >Save role</UButton
+                      >{{ t('Save role') }}</UButton
                     >
                   </div>
                   <UBadge v-else variant="soft">{{
-                    member.roles.join(', ')
+                    member.roles.map(t).join(', ')
                   }}</UBadge>
                 </td>
               </tr>
               <tr v-if="!rows.length">
                 <td colspan="3" class="p-3 text-muted">
-                  No members to display.
+                  {{ t('No members to display.') }}
                 </td>
               </tr>
             </tbody>
@@ -203,14 +211,14 @@ onMounted(load)
             variant="outline"
             :disabled="loading || page === 1"
             @click="changePage(page - 1)"
-            >Previous</UButton
+            >{{ t('Previous') }}</UButton
           >
-          <span>Page {{ page }} of {{ lastPage }}</span>
+          <span>{{ t('Page') }} {{ page }} {{ t('of') }} {{ lastPage }}</span>
           <UButton
             variant="outline"
             :disabled="loading || page === lastPage"
             @click="changePage(page + 1)"
-            >Next</UButton
+            >{{ t('Next') }}</UButton
           >
         </div>
       </UCard>

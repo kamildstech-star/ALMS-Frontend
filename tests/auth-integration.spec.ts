@@ -28,7 +28,18 @@ test('same-origin sign in, settings, member creation, role denial and logout', a
   await expect(
     page.getByRole('heading', { name: 'Accounts dashboard' }),
   ).toBeVisible()
+  await page.getByTestId('language-ur').click()
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(
+    page.getByRole('heading', { name: 'اکاؤنٹس ڈیش بورڈ' }),
+  ).toBeVisible()
   await page.goto(url + '/settings')
+  await expect(
+    page.getByRole('heading', { name: 'کمپنی کی ترتیبات' }),
+  ).toBeVisible()
+  await expect(page.getByLabel('ظاہری نام')).toHaveValue('CI Workspace')
+  await page.getByTestId('language-en').click()
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
   await page.getByLabel('Display name').fill('CI Updated Workspace')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByText('Company settings saved.')).toBeVisible()

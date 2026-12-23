@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { authError } from '~/composables/useWorkspaceAuth'
+const { t } = useAlmsLocale()
 
 type Journal = {
   id: number
@@ -53,19 +54,22 @@ watch(() => props.journalId, load, { immediate: true })
 <template>
   <UModal
     :open="journalId !== null"
-    title="Transaction details"
-    description="Immutable posted journal · all debit and credit lines"
+    :title="t('Transaction details')"
+    :description="t('Immutable posted journal · all debit and credit lines')"
     @update:open="!$event && emit('close')"
   >
     <template #body>
-      <p v-if="busy" role="status" class="text-muted">Loading transaction…</p>
-      <p v-else-if="error" role="alert" class="text-error">{{ error }}</p>
+      <p v-if="busy" role="status" class="text-muted">
+        {{ t('Loading transaction…') }}
+      </p>
+      <p v-else-if="error" role="alert" class="text-error">{{ t(error) }}</p>
       <div v-else-if="journal" class="space-y-3">
         <div>
           <p class="font-semibold">{{ journal.number }}</p>
           <p class="text-sm text-muted">
             {{ journal.business_date }} ·
-            {{ journal.operation.replaceAll('_', ' ') }} · sequence
+            {{ t(journal.operation.replaceAll('_', ' ')) }}
+            {{ t('· sequence') }}
             {{ journal.sequence }}
           </p>
         </div>
@@ -74,7 +78,7 @@ watch(() => props.journalId, load, { immediate: true })
           v-if="journal.document?.reference || journal.payment?.reference"
           class="text-sm"
         >
-          Reference:
+          {{ t('Reference:') }}
           {{ journal.document?.reference || journal.payment?.reference }}
         </p>
         <p
@@ -84,15 +88,17 @@ watch(() => props.journalId, load, { immediate: true })
           {{ journal.document?.description || journal.payment?.notes }}
         </p>
         <p v-if="journal.reverses_id" class="text-xs text-muted">
-          Reverses journal #{{ journal.reverses_id }}
+          {{ t('Reverses journal #') }}{{ journal.reverses_id }}
         </p>
         <div class="overflow-x-auto">
           <table class="w-full min-w-72 text-sm">
-            <thead class="border-b border-default text-left text-xs text-muted">
+            <thead
+              class="border-b border-default text-start text-xs text-muted"
+            >
               <tr>
-                <th class="p-2">Account / party</th>
-                <th class="p-2 text-right">Debit</th>
-                <th class="p-2 text-right">Credit</th>
+                <th class="p-2">{{ t('Account / party') }}</th>
+                <th class="p-2 text-end">{{ t('Debit') }}</th>
+                <th class="p-2 text-end">{{ t('Credit') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -107,10 +113,10 @@ watch(() => props.journalId, load, { immediate: true })
                     {{ line.party }}
                   </p>
                 </td>
-                <td class="p-2 text-right tabular-nums">
+                <td class="p-2 text-end tabular-nums">
                   {{ line.side === 'debit' ? line.amount : '—' }}
                 </td>
-                <td class="p-2 text-right tabular-nums">
+                <td class="p-2 text-end tabular-nums">
                   {{ line.side === 'credit' ? line.amount : '—' }}
                 </td>
               </tr>

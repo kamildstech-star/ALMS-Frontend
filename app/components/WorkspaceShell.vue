@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { navigation } from '~/utils/workspace'
 import { authError } from '~/composables/useWorkspaceAuth'
+const { t, isUrdu } = useAlmsLocale()
 
 const route = useRoute()
 const auth = useWorkspaceAuth()
@@ -41,7 +42,8 @@ const matches = computed(() => {
   const term = query.value.trim().toLowerCase()
   return navigation.filter(
     (item) =>
-      item.label.toLowerCase().includes(term) &&
+      (item.label.toLowerCase().includes(term) ||
+        t(item.label).toLowerCase().includes(term)) &&
       (item.to !== '/users' || auth.can('users.manage')),
   )
 })
@@ -61,16 +63,16 @@ watch(
   <div class="min-h-screen bg-elevated/45 print:bg-white">
     <a
       href="#workspace-content"
-      class="sr-only z-50 rounded-lg bg-default px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-      >Skip to content</a
+      class="sr-only z-50 rounded-lg bg-default px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:start-2"
+      >{{ t('Skip to content') }}</a
     >
     <aside
-      class="fixed inset-y-0 left-0 z-20 hidden flex-col border-r border-default bg-default px-3 py-4 lg:flex print:hidden"
+      class="fixed inset-y-0 start-0 z-20 hidden flex-col border-e border-default bg-default px-3 py-4 lg:flex print:hidden"
       :class="compact ? 'w-[72px]' : 'w-[240px]'"
     >
       <NuxtLink
         to="/"
-        aria-label="ALMS dashboard"
+        :aria-label="t('ALMS dashboard')"
         class="mb-7 flex items-center gap-3 rounded-lg p-2 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <span
@@ -81,7 +83,7 @@ watch(
         <span v-if="!compact"
           ><strong class="block text-sm tracking-tight">ALMS</strong
           ><span class="block text-xs text-muted">{{
-            auth.session.value?.company.display_name ?? 'Accounts workspace'
+            auth.session.value?.company.display_name ?? t('Accounts workspace')
           }}</span></span
         >
       </NuxtLink>
@@ -92,13 +94,13 @@ watch(
         v-if="!compact"
         class="mt-4 flex items-center gap-2 border-t border-default px-2 pt-4 text-xs text-muted"
       >
-        <UIcon name="i-lucide-building-2" class="size-4" /> Single-company
-        workspace
+        <UIcon name="i-lucide-building-2" class="size-4" />
+        {{ t('Single-company workspace') }}
       </div>
     </aside>
     <div
-      :class="compact ? 'lg:pl-[72px]' : 'lg:pl-[240px]'"
-      class="min-w-0 print:pl-0"
+      :class="compact ? 'lg:ps-[72px]' : 'lg:ps-[240px]'"
+      class="min-w-0 print:ps-0"
     >
       <header
         class="sticky top-0 z-10 flex h-16 items-center justify-between gap-3 border-b border-default bg-default px-4 sm:px-7 print:hidden"
@@ -106,16 +108,16 @@ watch(
         <div class="flex min-w-0 items-center gap-2">
           <USlideover
             v-model:open="drawer"
-            side="left"
-            title="Workspace navigation"
-            description="Browse ALMS sections."
+            :side="isUrdu ? 'right' : 'left'"
+            :title="t('Workspace navigation')"
+            :description="t('Browse ALMS sections.')"
           >
             <UButton
               class="lg:hidden"
               variant="ghost"
               color="neutral"
               icon="i-lucide-menu"
-              aria-label="Open navigation"
+              :aria-label="t('Open navigation')"
             />
             <template #body
               ><WorkspaceNav @navigate="drawer = false"
@@ -126,39 +128,43 @@ watch(
             variant="ghost"
             color="neutral"
             icon="i-lucide-panel-left"
-            :aria-label="compact ? 'Expand sidebar' : 'Collapse sidebar'"
+            :aria-label="compact ? t('Expand sidebar') : t('Collapse sidebar')"
             :aria-pressed="compact"
             @click="compact = !compact"
           />
-          <span class="hidden text-sm text-muted sm:inline">Workspace</span>
+          <span class="hidden text-sm text-muted sm:inline">{{
+            t('Workspace')
+          }}</span>
           <UIcon
             name="i-lucide-chevron-right"
-            class="hidden size-3.5 text-muted sm:block"
+            class="hidden size-3.5 text-muted sm:block rtl:rotate-180"
           />
           <span class="truncate text-sm font-semibold">{{
-            current?.label ?? 'Workspace'
+            t(current?.label ?? 'Workspace')
           }}</span>
         </div>
         <div class="flex shrink-0 items-center gap-1 sm:gap-2">
           <UModal
             v-model:open="search"
-            title="Find a section"
-            description="Search workspace pages."
+            :title="t('Find a section')"
+            :description="t('Search workspace pages.')"
           >
             <UButton
               variant="ghost"
               color="neutral"
               icon="i-lucide-search"
-              aria-label="Search workspace"
-              ><span class="hidden sm:inline">Find a section</span></UButton
+              :aria-label="t('Search workspace')"
+              ><span class="hidden sm:inline">{{
+                t('Find a section')
+              }}</span></UButton
             >
             <template #body>
               <UInput
                 v-model="query"
                 type="search"
                 icon="i-lucide-search"
-                placeholder="Try Invoices or Reports"
-                aria-label="Search sections"
+                :placeholder="t('Try Invoices or Reports')"
+                :aria-label="t('Search sections')"
                 class="w-full"
                 autofocus
               />
@@ -168,7 +174,7 @@ watch(
                     :to="item.to"
                     class="flex rounded-md px-3 py-2 text-sm hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
                     @click="search = false"
-                    >{{ item.label }}</NuxtLink
+                    >{{ t(item.label) }}</NuxtLink
                   >
                 </li>
               </ul>
@@ -177,21 +183,22 @@ watch(
                 class="mt-4 text-sm text-muted"
                 role="status"
               >
-                No sections match your search.
+                {{ t('No sections match your search.') }}
               </p>
             </template>
           </UModal>
+          <LanguageToggle />
           <UColorModeButton />
           <UDropdownMenu
             :items="[
               [
                 {
-                  label: 'Workspace settings',
+                  label: t('Workspace settings'),
                   icon: 'i-lucide-settings',
                   to: '/settings',
                 },
                 {
-                  label: 'Sign out',
+                  label: t('Sign out'),
                   icon: 'i-lucide-log-out',
                   onSelect: signOut,
                   disabled: busy,
@@ -203,7 +210,7 @@ watch(
               variant="soft"
               color="neutral"
               icon="i-lucide-user-round"
-              aria-label="Workspace menu"
+              :aria-label="t('Workspace menu')"
             />
           </UDropdownMenu>
         </div>
@@ -217,7 +224,7 @@ watch(
           v-if="(auth.session.value?.companies.length ?? 0) > 1"
           class="mb-4 max-w-xs print:hidden"
         >
-          <UFormField label="Active company" name="active_company">
+          <UFormField :label="t('Active company')" name="active_company">
             <USelect
               :model-value="auth.session.value?.company.id"
               :items="
@@ -233,7 +240,7 @@ watch(
           </UFormField>
         </div>
         <p v-if="actionError" role="alert" class="mb-4 text-sm text-error">
-          {{ actionError }}
+          {{ t(actionError) }}
         </p>
         <slot />
       </main>

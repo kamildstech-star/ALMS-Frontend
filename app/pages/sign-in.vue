@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { authError } from '~/composables/useWorkspaceAuth'
+const { t } = useAlmsLocale()
 const auth = useWorkspaceAuth()
 const route = useRoute()
 const email = ref('')
@@ -10,7 +11,7 @@ const notice = ref('')
 const { data: features } = useFetch<{
   data: { password_reset_enabled: boolean }
 }>('/api/v1/auth/config', { server: false, retry: 0 })
-useSeoMeta({ title: 'Sign in | ALMS' })
+useSeoMeta({ title: () => t('Sign in | ALMS') })
 async function signIn() {
   if (pending.value) return
   pending.value = true
@@ -60,37 +61,41 @@ async function requestReset() {
           /></span>
           <p class="font-semibold">ALMS</p>
         </div>
-        <UColorModeButton />
+        <div class="flex items-center gap-1">
+          <LanguageToggle /><UColorModeButton />
+        </div>
       </div>
       <UCard>
-        <h1 class="text-2xl font-semibold">Sign in to your workspace</h1>
+        <h1 class="text-2xl font-semibold">
+          {{ t('Sign in to your workspace') }}
+        </h1>
         <p class="mt-2 text-sm text-muted">
-          Accounts &amp; Ledger Management System
+          {{ t('Accounts & Ledger Management System') }}
         </p>
         <div aria-live="polite">
           <p
             v-if="route.query.access === 'restricted'"
             class="mt-3 text-sm text-error"
           >
-            This account does not have an active workspace.
+            {{ t('This account does not have an active workspace.') }}
           </p>
           <p
             v-if="route.query.access === 'unavailable'"
             class="mt-3 text-sm text-error"
           >
-            The service could not be reached. Try again shortly.
+            {{ t('The service could not be reached. Try again shortly.') }}
           </p>
           <p
             v-if="route.query.reset === 'done'"
             class="mt-3 text-sm text-success"
           >
-            Password changed. Sign in with the new password.
+            {{ t('Password changed. Sign in with the new password.') }}
           </p>
-          <p v-if="error" class="mt-3 text-sm text-error">{{ error }}</p>
-          <p v-if="notice" class="mt-3 text-sm text-success">{{ notice }}</p>
+          <p v-if="error" class="mt-3 text-sm text-error">{{ t(error) }}</p>
+          <p v-if="notice" class="mt-3 text-sm text-success">{{ t(notice) }}</p>
         </div>
         <form class="mt-6 space-y-4" @submit.prevent="signIn">
-          <UFormField label="Email" name="email" required
+          <UFormField :label="t('Email')" name="email" required
             ><UInput
               v-model="email"
               type="email"
@@ -99,7 +104,7 @@ async function requestReset() {
               maxlength="254"
               class="w-full"
           /></UFormField>
-          <UFormField label="Password" name="password" required
+          <UFormField :label="t('Password')" name="password" required
             ><UInput
               v-model="password"
               type="password"
@@ -107,14 +112,16 @@ async function requestReset() {
               required
               class="w-full"
           /></UFormField>
-          <UButton type="submit" :loading="pending" block>Sign in</UButton>
+          <UButton type="submit" :loading="pending" block>{{
+            t('Sign in')
+          }}</UButton>
           <UButton
             v-if="features?.data.password_reset_enabled"
             type="button"
             variant="link"
             :disabled="pending"
             @click="requestReset"
-            >Forgot password?</UButton
+            >{{ t('Forgot password?') }}</UButton
           >
         </form>
       </UCard>

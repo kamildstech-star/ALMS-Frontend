@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { navigation } from '~/utils/workspace'
+const { t } = useAlmsLocale()
 
 const route = useRoute()
 const section = computed(() =>
@@ -7,7 +8,7 @@ const section = computed(() =>
 )
 useSeoMeta({
   title: () =>
-    (section.value ? section.value.label : 'Page not found') + ' | ALMS',
+    t(section.value ? section.value.label : 'Page not found') + ' | ALMS',
 })
 </script>
 
@@ -17,13 +18,13 @@ useSeoMeta({
       <p
         class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"
       >
-        {{ section?.group ?? 'Workspace' }}
+        {{ t(section?.group ?? 'Workspace') }}
       </p>
       <h1 class="text-3xl font-semibold tracking-tight">
-        {{ section?.label ?? 'Page not found' }}
+        {{ t(section?.label ?? 'Page not found') }}
       </h1>
       <p v-if="section" class="mt-2 text-sm text-muted">
-        {{ section.description }}
+        {{ t(section.description) }}
       </p>
     </div>
     <UCard class="bg-default">
@@ -36,15 +37,19 @@ useSeoMeta({
           <p class="font-medium">
             {{
               section
-                ? 'This section is not connected yet'
-                : 'This address is not a workspace section'
+                ? t('This section is not connected yet')
+                : t('This address is not a workspace section')
             }}
           </p>
           <p v-if="section" class="mt-1 text-sm text-muted">
-            No records can be added or changed from this view.
+            {{ t('No records can be added or changed from this view.') }}
           </p>
-          <UButton to="/" variant="soft" icon="i-lucide-arrow-left" class="mt-4"
-            >Dashboard</UButton
+          <UButton
+            to="/"
+            variant="soft"
+            icon="i-lucide-arrow-left"
+            class="mt-4"
+            >{{ t('Dashboard') }}</UButton
           >
         </div>
       </div>

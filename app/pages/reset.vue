@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { authError } from '~/composables/useWorkspaceAuth'
+const { t } = useAlmsLocale()
 const auth = useWorkspaceAuth()
 const route = useRoute()
 const email = ref(
@@ -13,7 +14,7 @@ const error = ref('')
 onMounted(() => {
   window.history.replaceState(window.history.state, '', '/reset')
 })
-useSeoMeta({ title: 'Reset password | ALMS', referrer: 'no-referrer' })
+useSeoMeta({ title: () => t('Reset password | ALMS'), referrer: 'no-referrer' })
 async function save() {
   if (!token || pending.value) return
   pending.value = true
@@ -45,16 +46,17 @@ async function save() {
 
 <template>
   <main class="grid min-h-screen place-items-center bg-elevated/45 px-4 py-10">
-    <UCard class="w-full max-w-md">
-      <h1 class="text-2xl font-semibold">Reset your password</h1>
+    <UCard class="w-full max-w-md"
+      ><div class="mb-4 flex justify-end"><LanguageToggle /></div>
+      <h1 class="text-2xl font-semibold">{{ t('Reset your password') }}</h1>
       <p v-if="!token" class="my-3 text-sm text-muted">
-        Open the reset link from your email to continue.
+        {{ t('Open the reset link from your email to continue.') }}
       </p>
       <p v-if="error" role="alert" class="my-3 text-sm text-error">
-        {{ error }}
+        {{ t(error) }}
       </p>
       <form v-if="token" class="my-5 space-y-4" @submit.prevent="save">
-        <UFormField label="Email" name="email" required
+        <UFormField :label="t('Email')" name="email" required
           ><UInput
             v-model="email"
             type="email"
@@ -62,7 +64,7 @@ async function save() {
             required
             class="w-full"
         /></UFormField>
-        <UFormField label="New password" name="password" required
+        <UFormField :label="t('New password')" name="password" required
           ><UInput
             v-model="password"
             required
@@ -72,7 +74,7 @@ async function save() {
             maxlength="72"
             class="w-full"
         /></UFormField>
-        <UFormField label="Confirm password" name="confirmation" required
+        <UFormField :label="t('Confirm password')" name="confirmation" required
           ><UInput
             v-model="confirm"
             required
@@ -80,11 +82,11 @@ async function save() {
             autocomplete="new-password"
             class="w-full"
         /></UFormField>
-        <UButton type="submit" :loading="pending" block
-          >Set new password</UButton
-        >
+        <UButton type="submit" :loading="pending" block>{{
+          t('Set new password')
+        }}</UButton>
       </form>
-      <UButton to="/sign-in" variant="link">Back to sign in</UButton>
+      <UButton to="/sign-in" variant="link">{{ t('Back to sign in') }}</UButton>
     </UCard>
   </main>
 </template>

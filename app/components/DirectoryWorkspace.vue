@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { authError, authStatus } from '~/composables/useWorkspaceAuth'
 import { businessDate } from '~/utils/workspace'
+const { t, options } = useAlmsLocale()
 
 type Entity = 'parties' | 'accounts'
 type Bucket = 'ar' | 'ap' | 'customer_advance' | 'supplier_advance' | 'cash'
@@ -155,7 +156,7 @@ watch(
     form.confirmed = false
   },
 )
-useSeoMeta({ title: () => title.value + ' | ALMS' })
+useSeoMeta({ title: () => t(title.value) + ' | ALMS' })
 
 function describe(error: unknown, fallback: string) {
   if (authStatus(error) === 409) {
@@ -285,7 +286,7 @@ async function setArchive(row: RecordRow) {
   if (
     !row.archived_at &&
     !window.confirm(
-      'Archive this record? Its financial history will be retained.',
+      t('Archive this record? Its financial history will be retained.'),
     )
   )
     return
@@ -469,19 +470,21 @@ onMounted(async () => {
         <p
           class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"
         >
-          {{ party ? 'Transactions' : 'Accounting' }}
+          {{ party ? t('Transactions') : t('Accounting') }}
         </p>
-        <h1 class="text-3xl font-semibold tracking-tight">{{ title }}</h1>
+        <h1 class="text-3xl font-semibold tracking-tight">{{ t(title) }}</h1>
         <p class="mt-2 text-sm text-muted">
           {{
             party
-              ? 'Manage customers and suppliers without netting what they owe and what you owe.'
-              : 'Track cash and bank accounts from posted transactions.'
+              ? t(
+                  'Manage customers and suppliers without netting what they owe and what you owe.',
+                )
+              : t('Track cash and bank accounts from posted transactions.')
           }}
         </p>
       </div>
       <UButton v-if="canEdit" icon="i-lucide-plus" @click="openForm()"
-        >New {{ singular }}</UButton
+        >{{ t('New') }} {{ t(singular) }}</UButton
       >
     </div>
 
@@ -490,37 +493,39 @@ onMounted(async () => {
       role="alert"
       class="rounded-lg border border-error/40 bg-error/5 p-3 text-sm text-error"
     >
-      {{ error }}
+      {{ t(error) }}
     </p>
     <p
       v-if="notice"
       role="status"
       class="rounded-lg border border-success/30 bg-success/5 p-3 text-sm text-success"
     >
-      {{ notice }}
+      {{ t(notice) }}
     </p>
 
     <UCard v-if="editing" class="border border-primary/30">
       <div class="mb-4 flex justify-between gap-3">
         <h2 class="text-lg font-semibold">
-          {{ editId ? 'Edit ' + singular : 'New ' + singular }}
+          {{ t(editId ? 'Edit ' + singular : 'New ' + singular) }}
         </h2>
         <UButton
           variant="ghost"
           color="neutral"
           icon="i-lucide-x"
-          aria-label="Close form"
+          :aria-label="t('Close form')"
           :disabled="saving"
           @click="editing = false"
         />
       </div>
       <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
-        <UFormField label="Name" name="name" required
+        <UFormField :label="t('Name')" name="name" required
           ><UInput v-model="form.name" required maxlength="180" class="w-full"
         /></UFormField>
         <template v-if="party">
           <fieldset class="rounded-lg border border-default p-3">
-            <legend class="px-1 text-sm font-medium">Party roles</legend>
+            <legend class="px-1 text-sm font-medium">
+              {{ t('Party roles') }}
+            </legend>
             <div class="flex flex-wrap gap-4">
               <label class="flex items-center gap-2 text-sm"
                 ><input
@@ -528,7 +533,7 @@ onMounted(async () => {
                   type="checkbox"
                   class="accent-primary"
                 />
-                Customer</label
+                {{ t('Customer') }}</label
               >
               <label class="flex items-center gap-2 text-sm"
                 ><input
@@ -536,21 +541,21 @@ onMounted(async () => {
                   type="checkbox"
                   class="accent-primary"
                 />
-                Supplier</label
+                {{ t('Supplier') }}</label
               >
             </div>
           </fieldset>
-          <UFormField label="Email" name="email"
+          <UFormField :label="t('Email')" name="email"
             ><UInput
               v-model="form.email"
               type="email"
               maxlength="254"
               class="w-full"
           /></UFormField>
-          <UFormField label="Phone" name="phone"
+          <UFormField :label="t('Phone')" name="phone"
             ><UInput v-model="form.phone" maxlength="40" class="w-full"
           /></UFormField>
-          <UFormField label="Due terms (days)" name="due_terms_days"
+          <UFormField :label="t('Due terms (days)')" name="due_terms_days"
             ><UInput
               v-model="form.due_terms_days"
               type="number"
@@ -559,12 +564,12 @@ onMounted(async () => {
               required
               class="w-full"
           /></UFormField>
-          <UFormField label="Address" name="address"
+          <UFormField :label="t('Address')" name="address"
             ><UTextarea v-model="form.address" maxlength="1200" class="w-full"
           /></UFormField>
         </template>
         <template v-else>
-          <UFormField label="Account code" name="code" required
+          <UFormField :label="t('Account code')" name="code" required
             ><UInput
               v-model="form.code"
               required
@@ -572,18 +577,18 @@ onMounted(async () => {
               pattern="[A-Za-z0-9][A-Za-z0-9_-]*"
               class="w-full"
           /></UFormField>
-          <UFormField label="Account type" name="kind"
+          <UFormField :label="t('Account type')" name="kind"
             ><USelect
               v-model="form.kind"
               :items="[
-                { label: 'Cash', value: 'cash' },
-                { label: 'Bank', value: 'bank' },
+                { label: t('Cash'), value: 'cash' },
+                { label: t('Bank'), value: 'bank' },
               ]"
               :disabled="!!editId"
               class="w-full"
           /></UFormField>
         </template>
-        <UFormField label="Notes" name="notes" class="sm:col-span-2"
+        <UFormField :label="t('Notes')" name="notes" class="sm:col-span-2"
           ><UTextarea v-model="form.notes" maxlength="4000" class="w-full"
         /></UFormField>
         <fieldset
@@ -591,16 +596,18 @@ onMounted(async () => {
           class="grid gap-3 rounded-xl border border-default bg-elevated/50 p-4 sm:col-span-2 sm:grid-cols-2"
         >
           <legend class="px-2 text-sm font-semibold">
-            Optional opening balances (PKR)
+            {{ t('Optional opening balances (PKR)') }}
           </legend>
           <p class="text-xs text-muted sm:col-span-2">
-            Brought-forward totals are posted once to Opening Equity, not as
-            sales or expenses. Confirm the amount and date; a posted opening
-            cannot be edited here.
+            {{
+              t(
+                'Brought-forward totals are posted once to Opening Equity, not as sales or expenses. Confirm the amount and date; a posted opening cannot be edited here.',
+              )
+            }}
           </p>
           <UFormField
             v-if="party && form.customer"
-            label="Opening receivable"
+            :label="t('Opening receivable')"
             name="opening_ar"
             ><UInput
               v-model="form.opening_ar"
@@ -611,7 +618,7 @@ onMounted(async () => {
           /></UFormField>
           <UFormField
             v-if="party && form.supplier"
-            label="Opening payable"
+            :label="t('Opening payable')"
             name="opening_ap"
             ><UInput
               v-model="form.opening_ap"
@@ -622,7 +629,7 @@ onMounted(async () => {
           /></UFormField>
           <UFormField
             v-if="!party"
-            label="Opening cash or bank balance"
+            :label="t('Opening cash or bank balance')"
             name="opening_cash"
             ><UInput
               v-model="form.opening_cash"
@@ -633,7 +640,7 @@ onMounted(async () => {
           /></UFormField>
           <UFormField
             v-if="openingSelected"
-            label="Opening date"
+            :label="t('Opening date')"
             name="opening_date"
             ><UInput
               v-model="form.opening_date"
@@ -650,19 +657,21 @@ onMounted(async () => {
               required
               class="mt-1 accent-primary"
             />
-            I confirm these opening amounts and effective date.</label
+            {{
+              t('I confirm these opening amounts and effective date.')
+            }}</label
           >
         </fieldset>
         <div class="flex gap-2 sm:col-span-2">
           <UButton type="submit" :loading="saving">{{
-            editId ? 'Save changes' : 'Create ' + singular
+            t(editId ? 'Save changes' : 'Create ' + singular)
           }}</UButton>
           <UButton
             variant="outline"
             color="neutral"
             :disabled="saving"
             @click="editing = false"
-            >Cancel</UButton
+            >{{ t('Cancel') }}</UButton
           >
         </div>
       </form>
@@ -672,28 +681,30 @@ onMounted(async () => {
         class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_150px_150px_auto]"
         @submit.prevent="load(1)"
       >
-        <UFormField label="Search" name="search"
+        <UFormField :label="t('Search')" name="search"
           ><UInput
             v-model="search"
             type="search"
-            placeholder="Search records"
+            :placeholder="t('Search records')"
             icon="i-lucide-search"
             class="w-full"
         /></UFormField>
-        <UFormField label="Type" name="type"
+        <UFormField :label="t('Type')" name="type"
           ><USelect
             v-model="type"
             :items="
-              party
-                ? ['all', 'customer', 'supplier', 'both']
-                : ['all', 'cash', 'bank']
+              options(
+                party
+                  ? ['all', 'customer', 'supplier', 'both']
+                  : ['all', 'cash', 'bank'],
+              )
             "
             class="w-full"
         /></UFormField>
-        <UFormField label="Status" name="status"
+        <UFormField :label="t('Status')" name="status"
           ><USelect
             v-model="status"
-            :items="['active', 'archived', 'all']"
+            :items="options(['active', 'archived', 'all'])"
             class="w-full"
         /></UFormField>
         <UButton
@@ -702,33 +713,36 @@ onMounted(async () => {
           :loading="loading"
           variant="soft"
           icon="i-lucide-filter"
-          >Apply filters</UButton
+          >{{ t('Apply filters') }}</UButton
         >
       </form>
       <p class="mb-3 text-xs text-muted">
-        {{ meta.total }} records · balances as of {{ rows[0]?.as_of ?? date() }}
+        {{ meta.total }} {{ t('records · balances as of') }}
+        {{ rows[0]?.as_of ?? date() }}
       </p>
       <p v-if="loading" role="status" class="p-6 text-sm text-muted">
-        Loading records…
+        {{ t('Loading records…') }}
       </p>
       <p
         v-else-if="!rows.length"
         class="rounded-lg border border-dashed border-default p-8 text-center text-sm text-muted"
       >
-        No matching records.
-        {{ canEdit ? 'Create a record to get started.' : '' }}
+        {{ t('No matching records.') }}
+        {{ canEdit ? t('Create a record to get started.') : '' }}
       </p>
       <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[620px] text-left text-sm">
+        <table class="w-full min-w-[620px] text-start text-sm">
           <thead class="border-b border-default text-xs text-muted">
             <tr>
-              <th scope="col" class="p-3">Name</th>
-              <th scope="col" class="p-3">Type</th>
-              <th v-if="party" scope="col" class="p-3">Receivable</th>
-              <th v-if="party" scope="col" class="p-3">Payable</th>
-              <th v-else scope="col" class="p-3">Balance</th>
-              <th scope="col" class="p-3">Status</th>
-              <th scope="col" class="p-3">Actions</th>
+              <th scope="col" class="p-3">{{ t('Name') }}</th>
+              <th scope="col" class="p-3">{{ t('Type') }}</th>
+              <th v-if="party" scope="col" class="p-3">
+                {{ t('Receivable') }}
+              </th>
+              <th v-if="party" scope="col" class="p-3">{{ t('Payable') }}</th>
+              <th v-else scope="col" class="p-3">{{ t('Balance') }}</th>
+              <th scope="col" class="p-3">{{ t('Status') }}</th>
+              <th scope="col" class="p-3">{{ t('Actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -748,7 +762,7 @@ onMounted(async () => {
                   {{ party ? row.phone || row.email : row.code }}
                 </p>
               </td>
-              <td class="p-3">{{ recordType(row) }}</td>
+              <td class="p-3">{{ t(recordType(row)) }}</td>
               <td v-if="party" class="p-3 whitespace-nowrap tabular-nums">
                 {{ money(row.balances.ar) }}
               </td>
@@ -762,7 +776,7 @@ onMounted(async () => {
                 <UBadge
                   :color="row.archived_at ? 'neutral' : 'success'"
                   variant="soft"
-                  >{{ row.archived_at ? 'Archived' : 'Active' }}</UBadge
+                  >{{ row.archived_at ? t('Archived') : t('Active') }}</UBadge
                 >
               </td>
               <td class="p-3">
@@ -772,7 +786,7 @@ onMounted(async () => {
                     size="xs"
                     color="neutral"
                     @click="openDetail(row.id)"
-                    >View</UButton
+                    >{{ t('View') }}</UButton
                   >
                   <UButton
                     v-if="canEdit"
@@ -780,7 +794,7 @@ onMounted(async () => {
                     size="xs"
                     color="neutral"
                     @click="openForm(row)"
-                    >Edit</UButton
+                    >{{ t('Edit') }}</UButton
                   >
                   <UButton
                     v-if="canPost"
@@ -789,7 +803,9 @@ onMounted(async () => {
                     color="neutral"
                     :disabled="saving"
                     @click="setArchive(row)"
-                    >{{ row.archived_at ? 'Restore' : 'Archive' }}</UButton
+                    >{{
+                      row.archived_at ? t('Restore') : t('Archive')
+                    }}</UButton
                   >
                 </div>
               </td>
@@ -805,43 +821,50 @@ onMounted(async () => {
           variant="outline"
           :disabled="loading || meta.current_page <= 1"
           @click="load(meta.current_page - 1)"
-          >Previous</UButton
+          >{{ t('Previous') }}</UButton
         >
-        <span>Page {{ meta.current_page }} of {{ meta.last_page }}</span>
+        <span
+          >{{ t('Page') }} {{ meta.current_page }} {{ t('of') }}
+          {{ meta.last_page }}</span
+        >
         <UButton
           color="neutral"
           variant="outline"
           :disabled="loading || meta.current_page >= meta.last_page"
           @click="load(meta.current_page + 1)"
-          >Next</UButton
+          >{{ t('Next') }}</UButton
         >
       </div>
     </UCard>
     <p v-if="detailError" role="alert" class="text-sm text-error">
-      {{ detailError }}
+      {{ t(detailError) }}
     </p>
     <UCard v-if="detail" class="space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 class="text-lg font-semibold">{{ detail.name }} · Statement</h2>
+          <h2 class="text-lg font-semibold">
+            {{ detail.name }} {{ t('· Statement') }}
+          </h2>
           <p class="text-xs text-muted">
-            {{ recordType(detail) }} ·
-            {{ detail.archived_at ? 'Archived' : 'Active' }}
+            {{ t(recordType(detail)) }} ·
+            {{ detail.archived_at ? t('Archived') : t('Active') }}
           </p>
         </div>
         <UButton
           color="neutral"
           variant="ghost"
           icon="i-lucide-x"
-          aria-label="Close statement"
+          :aria-label="t('Close statement')"
           @click="detail = null"
         />
       </div>
       <div v-if="party" class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-        <span>Phone: {{ detail.phone || '—' }}</span
-        ><span>Email: {{ detail.email || '—' }}</span>
-        <span>Due terms: {{ detail.due_terms_days }} days</span
-        ><span>Address: {{ detail.address || '—' }}</span>
+        <span>{{ t('Phone:') }} {{ detail.phone || '—' }}</span
+        ><span>{{ t('Email:') }} {{ detail.email || '—' }}</span>
+        <span
+          >{{ t('Due terms:') }} {{ detail.due_terms_days }}
+          {{ t('days') }}</span
+        ><span>{{ t('Address:') }} {{ detail.address || '—' }}</span>
       </div>
       <p v-if="detail.notes" class="mt-2 text-sm text-muted">
         {{ detail.notes }}
@@ -852,7 +875,7 @@ onMounted(async () => {
           :key="bucket"
           class="rounded-xl border border-default bg-elevated/50 p-4"
         >
-          <p class="text-xs text-muted">{{ bucketLabels[bucket] }}</p>
+          <p class="text-xs text-muted">{{ t(bucketLabels[bucket]) }}</p>
           <p
             class="mt-2 break-all text-lg font-bold tracking-tight tabular-nums"
             :data-testid="'balance-' + bucket"
@@ -865,25 +888,26 @@ onMounted(async () => {
         class="mt-4 flex flex-wrap items-end gap-2"
         @submit.prevent="changeLedger(1, true)"
       >
-        <UFormField label="Statement from" name="from"
+        <UFormField :label="t('Statement from')" name="from"
           ><UInput v-model="fromDate" type="date"
         /></UFormField>
-        <UFormField label="Statement as of" name="as_of"
+        <UFormField :label="t('Statement as of')" name="as_of"
           ><UInput v-model="asOf" type="date" required
         /></UFormField>
         <label v-if="party" class="text-sm"
-          >Balance type<select
+          >{{ t('Balance type')
+          }}<select
             v-model="ledgerBucket"
-            aria-label="Balance type"
+            :aria-label="t('Balance type')"
             class="mt-1 block rounded-md border border-default bg-default px-2 py-2 text-sm"
           >
-            <option value="all">All directions</option>
+            <option value="all">{{ t('All directions') }}</option>
             <option
               v-for="bucket in summaryBuckets"
               :key="bucket"
               :value="bucket"
             >
-              {{ bucketLabels[bucket] }}
+              {{ t(bucketLabels[bucket]) }}
             </option>
           </select></label
         >
@@ -892,7 +916,7 @@ onMounted(async () => {
           variant="soft"
           :disabled="ledgerDateError"
           :loading="detailBusy"
-          >Refresh statement</UButton
+          >{{ t('Refresh statement') }}</UButton
         >
         <UButton
           v-if="canExport"
@@ -903,7 +927,7 @@ onMounted(async () => {
           icon="i-lucide-download"
           :disabled="detailBusy || ledgerDirty || !!detailError"
           @click="downloadStatement('csv')"
-          >Export CSV</UButton
+          >{{ t('Export CSV') }}</UButton
         >
         <UButton
           v-if="canExport"
@@ -912,7 +936,7 @@ onMounted(async () => {
           color="neutral"
           :disabled="detailBusy || exporting || ledgerDirty || !!detailError"
           @click="downloadStatement('pdf')"
-          >Export PDF</UButton
+          >{{ t('Export PDF') }}</UButton
         >
         <UButton
           v-if="canExport"
@@ -921,25 +945,25 @@ onMounted(async () => {
           color="neutral"
           :disabled="detailBusy || exporting || ledgerDirty || !!detailError"
           @click="downloadStatement('xlsx')"
-          >Export Excel</UButton
+          >{{ t('Export Excel') }}</UButton
         >
       </form>
       <p v-if="ledgerDirty" class="mt-2 text-xs text-muted">
-        Apply the new filters before exporting.
+        {{ t('Apply the new filters before exporting.') }}
       </p>
       <p class="mt-3 text-xs text-muted">
-        {{ applied.from || 'All history' }} to {{ applied.as_of }} · inclusive
-        business dates.
+        {{ applied.from || t('All history') }} {{ t('to') }} {{ applied.as_of }}
+        {{ t('· inclusive business dates.') }}
       </p>
       <div class="mt-3 overflow-x-auto">
         <table class="w-full min-w-[520px] text-sm">
-          <thead class="border-b border-default text-left text-xs text-muted">
+          <thead class="border-b border-default text-start text-xs text-muted">
             <tr>
-              <th class="p-2">Balance type</th>
-              <th class="p-2 text-right">Opening</th>
-              <th class="p-2 text-right">Debit</th>
-              <th class="p-2 text-right">Credit</th>
-              <th class="p-2 text-right">Closing</th>
+              <th class="p-2">{{ t('Balance type') }}</th>
+              <th class="p-2 text-end">{{ t('Opening') }}</th>
+              <th class="p-2 text-end">{{ t('Debit') }}</th>
+              <th class="p-2 text-end">{{ t('Credit') }}</th>
+              <th class="p-2 text-end">{{ t('Closing') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -948,21 +972,21 @@ onMounted(async () => {
               :key="bucket"
               class="border-b border-default"
             >
-              <td class="p-2">{{ bucketLabels[bucket] }}</td>
+              <td class="p-2">{{ t(bucketLabels[bucket]) }}</td>
               <td
-                class="p-2 whitespace-nowrap text-right tabular-nums"
+                class="p-2 whitespace-nowrap text-end tabular-nums"
                 :data-testid="'opening-' + bucket"
               >
                 {{ money(ledgerOpening[bucket]) }}
               </td>
-              <td class="p-2 whitespace-nowrap text-right tabular-nums">
+              <td class="p-2 whitespace-nowrap text-end tabular-nums">
                 {{ money(ledgerDebits[bucket]) }}
               </td>
-              <td class="p-2 whitespace-nowrap text-right tabular-nums">
+              <td class="p-2 whitespace-nowrap text-end tabular-nums">
                 {{ money(ledgerCredits[bucket]) }}
               </td>
               <td
-                class="p-2 whitespace-nowrap text-right tabular-nums"
+                class="p-2 whitespace-nowrap text-end tabular-nums"
                 :data-testid="'closing-' + bucket"
               >
                 {{ money(ledgerBalances[bucket]) }}
@@ -972,19 +996,22 @@ onMounted(async () => {
         </table>
       </div>
       <p class="mt-3 text-xs text-muted">
-        Opening amounts are brought-forward totals, not legacy invoice-level
-        history. Debits, credits and running balances come from posted entries.
+        {{
+          t(
+            'Opening amounts are brought-forward totals, not legacy invoice-level history. Debits, credits and running balances come from posted entries.',
+          )
+        }}
       </p>
       <div class="mt-4 overflow-x-auto">
-        <table class="w-full min-w-[690px] text-left text-sm">
+        <table class="w-full min-w-[690px] text-start text-sm">
           <thead class="border-b border-default text-xs text-muted">
             <tr>
-              <th class="p-2">Date</th>
-              <th class="p-2">Reference / type</th>
-              <th class="p-2">Balance type</th>
-              <th class="p-2">Debit</th>
-              <th class="p-2">Credit</th>
-              <th class="p-2">Running balance</th>
+              <th class="p-2">{{ t('Date') }}</th>
+              <th class="p-2">{{ t('Reference / type') }}</th>
+              <th class="p-2">{{ t('Balance type') }}</th>
+              <th class="p-2">{{ t('Debit') }}</th>
+              <th class="p-2">{{ t('Credit') }}</th>
+              <th class="p-2">{{ t('Running balance') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -1006,7 +1033,7 @@ onMounted(async () => {
                   }}{{ row.reference ? ' · ' + row.reference : '' }}
                 </p>
               </td>
-              <td class="p-2">{{ bucketLabels[row.bucket] }}</td>
+              <td class="p-2">{{ t(bucketLabels[row.bucket]) }}</td>
               <td class="p-2 whitespace-nowrap tabular-nums">
                 {{ money(row.debit) }}
               </td>
@@ -1023,7 +1050,7 @@ onMounted(async () => {
           v-if="!ledgerRows.length && !detailBusy"
           class="p-4 text-sm text-muted"
         >
-          No posted activity in this date window.
+          {{ t('No posted activity in this date window.') }}
         </p>
       </div>
       <div class="mt-3 flex justify-between gap-2 text-sm text-muted">
@@ -1032,10 +1059,10 @@ onMounted(async () => {
           variant="outline"
           :disabled="detailBusy || ledgerMeta.current_page <= 1"
           @click="changeLedger(ledgerMeta.current_page - 1)"
-          >Previous entries</UButton
+          >{{ t('Previous entries') }}</UButton
         >
         <span
-          >Page {{ ledgerMeta.current_page }} of
+          >{{ t('Page') }} {{ ledgerMeta.current_page }} {{ t('of') }}
           {{ ledgerMeta.last_page }}</span
         >
         <UButton
@@ -1045,7 +1072,7 @@ onMounted(async () => {
             detailBusy || ledgerMeta.current_page >= ledgerMeta.last_page
           "
           @click="changeLedger(ledgerMeta.current_page + 1)"
-          >Next entries</UButton
+          >{{ t('Next entries') }}</UButton
         >
       </div>
       <template v-if="party">
@@ -1057,9 +1084,9 @@ onMounted(async () => {
           :key="group.kind"
           class="mt-6 border-t border-default pt-4"
         >
-          <h3 class="font-semibold">{{ group.label }} history</h3>
+          <h3 class="font-semibold">{{ t(group.label) }} {{ t('history') }}</h3>
           <p v-if="!group.list?.data.length" class="mt-2 text-sm text-muted">
-            No recorded {{ group.label.toLowerCase() }}.
+            {{ t('No recorded') }} {{ t(group.label.toLowerCase()) }}.
           </p>
           <ul v-else class="mt-2 divide-y divide-default text-sm">
             <li
@@ -1068,9 +1095,9 @@ onMounted(async () => {
               class="flex flex-wrap justify-between gap-2 py-2"
             >
               <span
-                >{{ item.number ?? 'Draft' }} ·
-                {{ item.kind ?? item.operation }} ·
-                {{ item.direction.toUpperCase() }} · {{ item.business_date
+                >{{ item.number ?? t('Draft') }} ·
+                {{ t(item.kind ?? item.operation) }} ·
+                {{ t(item.direction.toUpperCase()) }} · {{ item.business_date
                 }}{{
                   item.reversed_on
                     ? ' · Reversal ' + item.reversed_on
@@ -1101,7 +1128,7 @@ onMounted(async () => {
                   true,
                 )
               "
-              >Previous</UButton
+              >{{ t('Previous') }}</UButton
             >
             <span>{{ group.list.page }} / {{ group.list.last_page }}</span>
             <UButton
@@ -1120,7 +1147,7 @@ onMounted(async () => {
                   true,
                 )
               "
-              >Next</UButton
+              >{{ t('Next') }}</UButton
             >
           </div>
         </div>

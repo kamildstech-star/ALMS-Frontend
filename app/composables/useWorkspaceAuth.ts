@@ -42,6 +42,7 @@ export const authError = (error: unknown, fallback: string) => {
 }
 
 export function useWorkspaceAuth() {
+  const { language } = useAlmsLocale()
   const session = useState<WorkspaceSession | null>('alms:session', () => null)
   const can = (permission: string) =>
     session.value?.permissions.includes(permission) ?? false
@@ -50,7 +51,10 @@ export function useWorkspaceAuth() {
     try {
       return await $fetch<T>(path, {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          'X-ALMS-Language': language.value,
+        },
         retry: 0,
       })
     } catch (error) {
@@ -85,6 +89,7 @@ export function useWorkspaceAuth() {
         retry: 0,
         headers: {
           Accept: 'application/json',
+          'X-ALMS-Language': language.value,
           'X-XSRF-TOKEN': decodeURIComponent(cookie),
         },
       })

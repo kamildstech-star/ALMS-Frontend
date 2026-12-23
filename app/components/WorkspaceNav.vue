@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { navigation } from '~/utils/workspace'
+const { t } = useAlmsLocale()
 defineProps<{ collapsed?: boolean }>()
 defineEmits<{ navigate: [] }>()
 const route = useRoute()
@@ -11,13 +12,13 @@ const groups = [...new Set(navigation.map((item) => item.group))]
 </script>
 
 <template>
-  <nav class="space-y-5" aria-label="Workspace">
+  <nav class="space-y-5" :aria-label="t('Workspace')">
     <section v-for="group in groups" :key="group">
       <h2
         v-if="!collapsed"
         class="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted"
       >
-        {{ group }}
+        {{ t(group) }}
       </h2>
       <ul class="space-y-0.5">
         <li
@@ -26,8 +27,8 @@ const groups = [...new Set(navigation.map((item) => item.group))]
         >
           <NuxtLink
             :to="item.to"
-            :aria-label="item.label"
-            :title="collapsed ? item.label : undefined"
+            :aria-label="t(item.label)"
+            :title="collapsed ? t(item.label) : undefined"
             :aria-current="route.path === item.to ? 'page' : undefined"
             class="flex min-h-9 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted hover:bg-elevated hover:text-default focus-visible:outline-2 focus-visible:outline-primary"
             :class="[
@@ -37,7 +38,7 @@ const groups = [...new Set(navigation.map((item) => item.group))]
             @click="$emit('navigate')"
           >
             <UIcon :name="item.icon" class="size-4 shrink-0" />
-            <span v-if="!collapsed">{{ item.label }}</span>
+            <span v-if="!collapsed">{{ t(item.label) }}</span>
           </NuxtLink>
         </li>
       </ul>

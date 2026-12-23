@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { authError, authStatus } from '~/composables/useWorkspaceAuth'
 import { businessDate } from '~/utils/workspace'
+const { t, options } = useAlmsLocale()
 
 type Mode =
   | 'receipt'
@@ -155,7 +156,7 @@ const modeTitle = computed(
       'reverse-allocation': 'Reverse later allocation',
     })[form.mode],
 )
-useSeoMeta({ title: 'Payments | ALMS' })
+useSeoMeta({ title: () => t('Payments | ALMS') })
 
 function money(value: string | undefined | null) {
   if (value === undefined || value === null) return '—'
@@ -462,13 +463,19 @@ async function submit() {
     }
     Object.assign(body, { party_id: form.party_id, direction: form.direction })
     confirmation =
-      'Record ' +
+      t('Record') +
+      ' ' +
       money(decimal(amountCents.value!)) +
-      '; apply ' +
+      '; ' +
+      t('Apply') +
+      ' ' +
       money(decimal(applied.value!)) +
-      '; leave ' +
+      '; ' +
+      t('Leave') +
+      ' ' +
       money(decimal(unused.value!)) +
-      ' as advance?'
+      ' ' +
+      t('as advance?')
   } else {
     path += '/' + form.source_id
     if (form.mode === 'allocate') {
@@ -478,9 +485,11 @@ async function submit() {
       }
       path += '/allocate'
       confirmation =
-        'Apply ' +
+        t('Apply') +
+        ' ' +
         money(decimal(applied.value)) +
-        ' from the existing advance? Cash will not move again.'
+        ' ' +
+        t('from the existing advance? Cash will not move again.')
     } else if (form.mode === 'refund') {
       if (afterRefund.value === null || !form.reason.trim()) {
         error.value = 'Check the available advance and enter a reason.'
@@ -489,9 +498,11 @@ async function submit() {
       path += '/refund'
       body.reason = form.reason
       confirmation =
-        'Record refund ' +
+        t('Record refund') +
+        ' ' +
         money(decimal(amountCents.value!)) +
-        '? This creates a separate cash/bank voucher.'
+        '? ' +
+        t('This creates a separate cash/bank voucher.')
     } else {
       if (!form.reason.trim()) {
         error.value = 'Provide the reason for reversal.'
@@ -502,8 +513,9 @@ async function submit() {
         form.mode === 'reverse'
           ? '/reverse'
           : '/allocations/' + form.allocation_id + '/reverse'
-      confirmation =
-        'Post this dated reversal? Original records and earlier as-of history are preserved.'
+      confirmation = t(
+        'Post this dated reversal? Original records and earlier as-of history are preserved.',
+      )
     }
   }
   if (!window.confirm(confirmation)) return
@@ -624,23 +636,27 @@ onMounted(() => load())
         <p
           class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"
         >
-          Transactions
+          {{ t('Transactions') }}
         </p>
-        <h1 class="text-3xl font-semibold tracking-tight">Payments</h1>
+        <h1 class="text-3xl font-semibold tracking-tight">
+          {{ t('Payments') }}
+        </h1>
         <p class="mt-2 text-sm text-muted">
-          Record money received or paid, settle specific documents and manage
-          unapplied advances. This records bookkeeping only; it does not send
-          money.
+          {{
+            t(
+              'Record money received or paid, settle specific documents and manage unapplied advances. This records bookkeeping only; it does not send money.',
+            )
+          }}
         </p>
       </div>
       <div v-if="canPost" class="flex flex-wrap gap-2">
-        <UButton icon="i-lucide-arrow-down-left" @click="begin('receipt')"
-          >Receive payment</UButton
-        ><UButton
+        <UButton icon="i-lucide-arrow-down-left" @click="begin('receipt')">{{
+          t('Receive payment')
+        }}</UButton><UButton
           variant="outline"
           icon="i-lucide-arrow-up-right"
           @click="begin('payment')"
-          >Make payment</UButton
+          >{{ t('Make payment') }}</UButton
         >
       </div>
     </div>
@@ -649,19 +665,19 @@ onMounted(() => load())
       role="alert"
       class="rounded-lg border border-error/30 bg-error/5 p-3 text-sm text-error"
     >
-      {{ error }}
+      {{ t(error) }}
     </p>
     <p
       v-if="notice"
       role="status"
       class="rounded-lg border border-success/30 bg-success/5 p-3 text-sm text-success"
     >
-      {{ notice }}
+      {{ t(notice) }}
     </p>
     <UCard v-if="editing" class="border border-primary/20">
       <div class="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 class="text-lg font-semibold">{{ modeTitle }}</h2>
+          <h2 class="text-lg font-semibold">{{ t(modeTitle) }}</h2>
           <p v-if="!isNew && detail" class="text-sm text-muted">
             {{ detail.number }} · {{ detail.party_name }}
           </p>
@@ -670,7 +686,7 @@ onMounted(() => load())
           color="neutral"
           variant="ghost"
           icon="i-lucide-x"
-          aria-label="Close payment form"
+          :aria-label="t('Close payment form')"
           :disabled="saving"
           @click="editing = false"
         />
@@ -678,23 +694,23 @@ onMounted(() => load())
       <form class="space-y-4" @submit.prevent="submit">
         <div class="grid gap-4 sm:grid-cols-2">
           <div v-if="isNew" class="space-y-2">
-            <UFormField label="Find party" name="party-search"
+            <UFormField :label="t('Find party')" name="party-search"
               ><div class="flex gap-2">
                 <UInput
                   v-model="partySearch"
-                  placeholder="Search active parties"
+                  :placeholder="t('Search active parties')"
                   class="min-w-0 flex-1"
                 /><UButton
                   type="button"
                   variant="soft"
                   :loading="choicesBusy"
                   @click="loadContacts"
-                  >Find party</UButton
+                  >{{ t('Find party') }}</UButton
                 >
               </div></UFormField
             >
             <label for="payment-party" class="block text-sm font-medium"
-              >{{ form.direction === 'ar' ? 'Customer' : 'Supplier' }}
+              >{{ form.direction === 'ar' ? t('Customer') : t('Supplier') }}
               <span class="text-error">*</span></label
             ><select
               id="payment-party"
@@ -702,7 +718,7 @@ onMounted(() => load())
               class="w-full rounded-md border border-default bg-default px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary"
               required
             >
-              <option :value="0" disabled>Choose party</option>
+              <option :value="0" disabled>{{ t('Choose party') }}</option>
               <option
                 v-for="party in contacts"
                 :key="party.id"
@@ -712,31 +728,35 @@ onMounted(() => load())
               </option>
             </select>
           </div>
-          <UFormField label="Payment date" name="payment-date" required
+          <UFormField :label="t('Payment date')" name="payment-date" required
             ><UInput v-model="form.date" type="date" required class="w-full"
           /></UFormField>
           <template v-if="isCash">
             <div class="space-y-2">
-              <UFormField label="Find account" name="account-search"
+              <UFormField :label="t('Find account')" name="account-search"
                 ><div class="flex gap-2">
                   <UInput
                     v-model="accountSearch"
-                    placeholder="Search cash / bank"
+                    :placeholder="t('Search cash / bank')"
                     class="min-w-0 flex-1"
-                  /><UButton type="button" variant="soft" @click="loadAccounts"
-                    >Find account</UButton
+                  /><UButton
+                    type="button"
+                    variant="soft"
+                    @click="loadAccounts"
+                    >{{ t('Find account') }}</UButton
                   >
                 </div></UFormField
               >
               <label for="payment-account" class="block text-sm font-medium"
-                >Cash / bank account <span class="text-error">*</span></label
+                >{{ t('Cash / bank account') }}
+                <span class="text-error">*</span></label
               ><select
                 id="payment-account"
                 v-model.number="form.cash_account_id"
                 class="w-full rounded-md border border-default bg-default px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary"
                 required
               >
-                <option :value="0" disabled>Choose account</option>
+                <option :value="0" disabled>{{ t('Choose account') }}</option>
                 <option
                   v-for="account in accounts"
                   :key="account.id"
@@ -746,7 +766,7 @@ onMounted(() => load())
                 </option>
               </select>
             </div>
-            <UFormField label="Amount (PKR)" name="amount" required
+            <UFormField :label="t('Amount (PKR)')" name="amount" required
               ><UInput
                 v-model="form.amount"
                 inputmode="decimal"
@@ -754,9 +774,10 @@ onMounted(() => load())
                 class="w-full"
             /></UFormField>
             <div>
-              <label for="payment-method" class="mb-1 block text-sm font-medium"
-                >Method</label
-              ><select
+              <label
+                for="payment-method"
+                class="mb-1 block text-sm font-medium"
+                >{{ t('Method') }}</label><select
                 id="payment-method"
                 v-model="form.method"
                 class="w-full rounded-md border border-default bg-default px-3 py-2 text-sm"
@@ -766,20 +787,20 @@ onMounted(() => load())
                   :key="method.value"
                   :value="method.value"
                 >
-                  {{ method.label }}
+                  {{ t(method.label) }}
                 </option>
               </select>
             </div>
-            <UFormField label="Reference" name="reference"
+            <UFormField :label="t('Reference')" name="reference"
               ><UInput v-model="form.reference" maxlength="120" class="w-full"
             /></UFormField>
-            <UFormField label="Notes" name="notes" class="sm:col-span-2"
+            <UFormField :label="t('Notes')" name="notes" class="sm:col-span-2"
               ><UTextarea v-model="form.notes" maxlength="500" class="w-full"
             /></UFormField>
           </template>
           <UFormField
             v-if="form.mode === 'refund' || isReverse"
-            label="Reason"
+            :label="t('Reason')"
             name="reason"
             class="sm:col-span-2"
             required
@@ -793,14 +814,24 @@ onMounted(() => load())
         <div v-if="isAllocation" class="rounded-xl border border-default p-4">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 class="font-semibold">Allocate to open documents</h3>
+              <h3 class="font-semibold">
+                {{ t('Allocate to open documents') }}
+              </h3>
               <p class="text-xs text-muted">
                 {{
                   isNew
-                    ? 'Optional. Money not allocated becomes a separate advance.'
-                    : 'Only existing advance is used; cash does not move again.'
+                    ? t(
+                        'Optional. Money not allocated becomes a separate advance.',
+                      )
+                    : t(
+                        'Only existing advance is used; cash does not move again.',
+                      )
                 }}
-                Limits reflect the selected date and any later effective events.
+                {{
+                  t(
+                    'Limits reflect the selected date and any later effective events.',
+                  )
+                }}
               </p>
             </div>
             <UButton
@@ -809,44 +840,44 @@ onMounted(() => load())
               icon="i-lucide-search"
               :loading="previewBusy"
               @click="loadEligible(1)"
-              >Load open documents</UButton
+              >{{ t('Load open documents') }}</UButton
             >
           </div>
           <div class="mt-3 flex flex-wrap gap-2">
             <UInput
               v-model="eligibleSearch"
-              placeholder="Document number or reference"
-              aria-label="Search open documents"
+              :placeholder="t('Document number or reference')"
+              :aria-label="t('Search open documents')"
               class="min-w-0 flex-1"
             /><UButton
               type="button"
               variant="outline"
               :disabled="previewBusy"
               @click="loadEligible(1)"
-              >Search documents</UButton
+              >{{ t('Search documents') }}</UButton
             >
           </div>
           <p
             v-if="!previewLoaded && !previewBusy"
             class="mt-3 text-sm text-muted"
           >
-            Choose the party and date, then load eligible documents.
+            {{ t('Choose the party and date, then load eligible documents.') }}
           </p>
           <p
             v-else-if="previewLoaded && !eligibleRows.length"
             class="mt-3 text-sm text-muted"
           >
-            No open documents at this cutoff.
+            {{ t('No open documents at this cutoff.') }}
           </p>
           <div v-else class="mt-3 overflow-x-auto">
-            <table class="w-full min-w-[650px] text-left text-sm">
+            <table class="w-full min-w-[650px] text-start text-sm">
               <thead class="border-b border-default text-xs text-muted">
                 <tr>
-                  <th class="p-2">Document</th>
-                  <th class="p-2">Due</th>
-                  <th class="p-2">Eligible limit</th>
-                  <th class="p-2">Apply (PKR)</th>
-                  <th class="p-2">Due after</th>
+                  <th class="p-2">{{ t('Document') }}</th>
+                  <th class="p-2">{{ t('Due') }}</th>
+                  <th class="p-2">{{ t('Eligible limit') }}</th>
+                  <th class="p-2">{{ t('Apply (PKR)') }}</th>
+                  <th class="p-2">{{ t('Due after') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -858,7 +889,7 @@ onMounted(() => load())
                   <td class="p-2 font-medium">
                     {{ row.number }}
                     <p class="text-xs text-muted">
-                      {{ row.kind }} · {{ row.date }}
+                      {{ t(row.kind) }} · {{ row.date }}
                     </p>
                   </td>
                   <td class="p-2 whitespace-nowrap">{{ money(row.due) }}</td>
@@ -869,7 +900,7 @@ onMounted(() => load())
                     <div class="flex gap-1">
                       <UInput
                         v-model="chosenAmounts[row.id]"
-                        :aria-label="'Apply ' + row.number"
+                        :aria-label="t(t('Apply') + ' ' + row.number)"
                         inputmode="decimal"
                         placeholder="0.00"
                         class="w-28"
@@ -880,7 +911,7 @@ onMounted(() => load())
                         size="xs"
                         :disabled="row.allocatable === '0.00'"
                         @click="applyMaximum(row)"
-                        >Max</UButton
+                        >{{ t('Max') }}</UButton
                       >
                     </div>
                   </td>
@@ -901,9 +932,8 @@ onMounted(() => load())
               color="neutral"
               :disabled="eligibleMeta.current_page <= 1 || previewBusy"
               @click="loadEligible(eligibleMeta.current_page - 1)"
-              >Previous</UButton
-            ><span
-              >Page {{ eligibleMeta.current_page }} of
+              >{{ t('Previous') }}</UButton><span
+              >{{ t('Page') }} {{ eligibleMeta.current_page }} {{ t('of') }}
               {{ eligibleMeta.last_page }}</span
             ><UButton
               type="button"
@@ -914,7 +944,7 @@ onMounted(() => load())
                 previewBusy
               "
               @click="loadEligible(eligibleMeta.current_page + 1)"
-              >Next</UButton
+              >{{ t('Next') }}</UButton
             >
           </div>
           <div
@@ -922,7 +952,7 @@ onMounted(() => load())
             class="mt-3 rounded-lg bg-elevated/60 p-3"
           >
             <p class="text-xs font-semibold text-muted">
-              Selected documents (across all pages)
+              {{ t('Selected documents (across all pages)') }}
             </p>
             <div
               v-for="row in selected"
@@ -938,7 +968,9 @@ onMounted(() => load())
                 variant="ghost"
                 size="xs"
                 icon="i-lucide-x"
-                :aria-label="'Remove ' + (row.doc?.number ?? row.obligation_id)"
+                :aria-label="
+                  t('Remove ' + (row.doc?.number ?? row.obligation_id))
+                "
                 @click="chosenAmounts[row.obligation_id] = ''"
               />
             </div>
@@ -950,22 +982,26 @@ onMounted(() => load())
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-muted">
-              Refund only the unused advance, subject to later dated activity.
+              {{
+                t(
+                  'Refund only the unused advance, subject to later dated activity.',
+                )
+              }}
             </p>
             <UButton
               type="button"
               variant="soft"
               :loading="previewBusy"
               @click="loadEligible(1)"
-              >Refresh available advance</UButton
+              >{{ t('Refresh available advance') }}</UButton
             >
           </div>
           <p class="mt-2 font-semibold">
-            {{ money(advanceLimit) }} available ·
+            {{ money(advanceLimit) }} {{ t('available ·') }}
             {{
               afterRefund === null
-                ? 'Check refund amount'
-                : money(decimal(afterRefund)) + ' remains'
+                ? t('Check refund amount')
+                : money(decimal(afterRefund)) + ' ' + t('remains')
             }}
           </p>
         </div>
@@ -975,7 +1011,7 @@ onMounted(() => load())
         >
           <div>
             <p class="text-xs text-muted">
-              {{ isNew ? 'Cash amount' : 'Available advance' }}
+              {{ isNew ? t('Cash amount') : t('Available advance') }}
             </p>
             <p class="font-bold tabular-nums">
               {{
@@ -986,14 +1022,14 @@ onMounted(() => load())
             </p>
           </div>
           <div>
-            <p class="text-xs text-muted">Applied</p>
+            <p class="text-xs text-muted">{{ t('Applied') }}</p>
             <p class="font-bold tabular-nums" data-testid="preview-applied">
               {{ money(applied === null ? null : decimal(applied)) }}
             </p>
           </div>
           <div>
             <p class="text-xs text-muted">
-              {{ isNew ? 'Unapplied advance' : 'Advance remaining' }}
+              {{ isNew ? t('Unapplied advance') : t('Advance remaining') }}
             </p>
             <p
               class="font-bold text-primary tabular-nums"
@@ -1006,19 +1042,19 @@ onMounted(() => load())
         <div class="flex flex-wrap gap-2">
           <UButton type="submit" :loading="saving" :disabled="previewBusy">{{
             isNew
-              ? 'Post voucher'
+              ? t('Post voucher')
               : form.mode === 'allocate'
-                ? 'Post allocation'
+                ? t('Post allocation')
                 : form.mode === 'refund'
-                  ? 'Post refund'
-                  : 'Post reversal'
+                  ? t('Post refund')
+                  : t('Post reversal')
           }}</UButton><UButton
             variant="outline"
             color="neutral"
             type="button"
             :disabled="saving"
             @click="editing = false"
-            >Cancel</UButton
+            >{{ t('Cancel') }}</UButton
           >
         </div>
       </form>
@@ -1028,36 +1064,36 @@ onMounted(() => load())
         class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
         @submit.prevent="refresh"
       >
-        <UFormField label="Search" name="search"
+        <UFormField :label="t('Search')" name="search"
           ><UInput
             v-model="search"
             type="search"
-            placeholder="Party, voucher, reference"
+            :placeholder="t('Party, voucher, reference')"
             class="w-full"
         /></UFormField>
-        <UFormField label="Voucher type" name="kind"
+        <UFormField :label="t('Voucher type')" name="kind"
           ><USelect
             v-model="kind"
-            :items="['all', 'receipt', 'payment', 'refund']"
+            :items="options(['all', 'receipt', 'payment', 'refund'])"
             class="w-full"
         /></UFormField>
-        <UFormField label="Direction" name="direction"
+        <UFormField :label="t('Direction')" name="direction"
           ><USelect
             v-model="direction"
             :items="[
-              { label: 'All', value: 'all' },
-              { label: 'Customer', value: 'ar' },
-              { label: 'Supplier', value: 'ap' },
+              { label: t('All'), value: 'all' },
+              { label: t('Customer'), value: 'ar' },
+              { label: t('Supplier'), value: 'ap' },
             ]"
             class="w-full"
         /></UFormField>
-        <UFormField label="Status" name="state"
+        <UFormField :label="t('Status')" name="state"
           ><USelect
             v-model="filter"
-            :items="['all', 'active', 'scheduled', 'reversed']"
+            :items="options(['all', 'active', 'scheduled', 'reversed'])"
             class="w-full"
         /></UFormField>
-        <UFormField label="As of" name="as-of"
+        <UFormField :label="t('As of')" name="as-of"
           ><UInput v-model="asOf" type="date" required class="w-full"
         /></UFormField>
         <div class="sm:col-span-2">
@@ -1066,32 +1102,32 @@ onMounted(() => load())
             variant="soft"
             icon="i-lucide-filter"
             :loading="loading"
-            >Apply filters</UButton
+            >{{ t('Apply filters') }}</UButton
           >
         </div>
       </form>
       <p class="mb-3 text-xs text-muted">
-        {{ meta.total }} vouchers · as of {{ asOf }}
+        {{ meta.total }} {{ t('vouchers · as of') }} {{ asOf }}
       </p>
       <p v-if="loading" role="status" class="p-5 text-sm text-muted">
-        Loading vouchers…
+        {{ t('Loading vouchers…') }}
       </p>
       <p
         v-else-if="!rows.length"
         class="rounded-xl border border-dashed border-default p-8 text-center text-sm text-muted"
       >
-        No matching vouchers.
+        {{ t('No matching vouchers.') }}
       </p>
       <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[780px] text-left text-sm">
+        <table class="w-full min-w-[780px] text-start text-sm">
           <thead class="border-b border-default text-xs text-muted">
             <tr>
-              <th class="p-3">Voucher</th>
-              <th class="p-3">Party</th>
-              <th class="p-3">Date / account</th>
-              <th class="p-3">Amount</th>
-              <th class="p-3">Advance remaining</th>
-              <th class="p-3">Status</th>
+              <th class="p-3">{{ t('Voucher') }}</th>
+              <th class="p-3">{{ t('Party') }}</th>
+              <th class="p-3">{{ t('Date / account') }}</th>
+              <th class="p-3">{{ t('Amount') }}</th>
+              <th class="p-3">{{ t('Advance remaining') }}</th>
+              <th class="p-3">{{ t('Status') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -1107,7 +1143,7 @@ onMounted(() => load())
                 >
                   {{ row.number }}
                 </button>
-                <p class="text-xs text-muted">{{ labels[row.kind] }}</p>
+                <p class="text-xs text-muted">{{ t(labels[row.kind]) }}</p>
               </td>
               <td class="p-3">{{ row.party_name }}</td>
               <td class="p-3 whitespace-nowrap">
@@ -1124,7 +1160,7 @@ onMounted(() => load())
                 <UBadge
                   variant="soft"
                   :color="row.state === 'active' ? 'success' : 'neutral'"
-                  >{{ row.state }}</UBadge
+                  >{{ t(row.state) }}</UBadge
                 >
               </td>
             </tr>
@@ -1137,14 +1173,15 @@ onMounted(() => load())
           variant="outline"
           :disabled="loading || meta.current_page <= 1"
           @click="load(meta.current_page - 1)"
-          >Previous</UButton
-        ><span>Page {{ meta.current_page }} of {{ meta.last_page }}</span
+          >{{ t('Previous') }}</UButton><span
+          >{{ t('Page') }} {{ meta.current_page }} {{ t('of') }}
+          {{ meta.last_page }}</span
         ><UButton
           color="neutral"
           variant="outline"
           :disabled="loading || meta.current_page >= meta.last_page"
           @click="load(meta.current_page + 1)"
-          >Next</UButton
+          >{{ t('Next') }}</UButton
         >
       </div>
     </UCard>
@@ -1152,18 +1189,18 @@ onMounted(() => load())
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 class="text-lg font-semibold">
-            {{ detail.number }} · {{ labels[detail.kind] }}
+            {{ detail.number }} · {{ t(labels[detail.kind]) }}
           </h2>
           <p class="mt-1 text-sm text-muted">
             {{ detail.party_name }} · {{ detail.business_date }} ·
-            {{ detail.state }}
+            {{ t(detail.state) }}
           </p>
         </div>
         <UButton
           color="neutral"
           variant="ghost"
           icon="i-lucide-x"
-          aria-label="Close voucher"
+          :aria-label="t('Close voucher')"
           @click="detail = null"
         />
       </div>
@@ -1194,7 +1231,7 @@ onMounted(() => load())
           :key="card.test"
           class="rounded-xl border border-default bg-elevated/50 p-4"
         >
-          <p class="text-xs text-muted">{{ card.label }}</p>
+          <p class="text-xs text-muted">{{ t(card.label) }}</p>
           <p
             :data-testid="card.test"
             class="mt-1 break-all text-lg font-bold tabular-nums"
@@ -1205,15 +1242,16 @@ onMounted(() => load())
       </div>
       <p class="mt-3 text-sm text-muted">
         {{ detail.account_name }} ·
-        {{ detail.method?.replaceAll('_', ' ') ?? 'Method not recorded' }} ·
-        Reference: {{ detail.reference || '—' }}. {{ detail.notes }}
+        {{ detail.method?.replaceAll('_', ' ') ?? t('Method not recorded') }}
+        {{ t('· Reference:') }} {{ detail.reference || '—' }}.
+        {{ detail.notes }}
       </p>
       <p v-if="detail.reversed_on" class="mt-2 text-sm text-warning">
-        Reversal {{ detail.reversal_number }} effective
+        {{ t('Reversal') }} {{ detail.reversal_number }} {{ t('effective') }}
         {{ detail.reversed_on }} · {{ detail.reversal_reason }}
       </p>
       <p v-if="detail.refund_of_id" class="mt-2 text-sm">
-        Source advance:
+        {{ t('Source advance:') }}
         <UButton variant="link" size="sm" @click="open(detail.refund_of_id!)">{{
           detail.source_number
         }}</UButton>
@@ -1229,7 +1267,7 @@ onMounted(() => load())
           "
           variant="soft"
           @click="begin('allocate', detail)"
-          >Apply advance</UButton
+          >{{ t('Apply advance') }}</UButton
         >
         <UButton
           v-if="
@@ -1240,14 +1278,14 @@ onMounted(() => load())
           "
           variant="outline"
           @click="begin('refund', detail)"
-          >Refund advance</UButton
+          >{{ t('Refund advance') }}</UButton
         >
         <UButton
           v-if="canCorrect && !detail.reversed_on"
           variant="outline"
           color="neutral"
           @click="begin('reverse', detail)"
-          >Reverse voucher</UButton
+          >{{ t('Reverse voucher') }}</UButton
         >
         <template v-if="canExport"
           ><UButton
@@ -1256,24 +1294,27 @@ onMounted(() => load())
             icon="i-lucide-download"
             :loading="printing"
             @click="paper('pdf')"
-            >Download PDF</UButton
+            >{{ t('Download PDF') }}</UButton
           ><UButton
             variant="soft"
             icon="i-lucide-printer"
             :disabled="printing"
             @click="paper('print')"
-            >Print voucher</UButton
+            >{{ t('Print voucher') }}</UButton
           ></template
         >
       </div>
       <div class="mt-6 border-t border-default pt-4">
-        <h3 class="font-semibold">Allocation history</h3>
+        <h3 class="font-semibold">{{ t('Allocation history') }}</h3>
         <p class="text-xs text-muted">
-          Original and later allocations are separate; applying an advance does
-          not move cash again.
+          {{
+            t(
+              'Original and later allocations are separate; applying an advance does not move cash again.',
+            )
+          }}
         </p>
         <p v-if="!groups.length" class="mt-3 text-sm text-muted">
-          No allocations recorded.
+          {{ t('No allocations recorded.') }}
         </p>
         <div
           v-for="group in groups"
@@ -1286,15 +1327,20 @@ onMounted(() => load())
                 >{{ group.number }} ·
                 {{
                   group.operation === 'payment'
-                    ? 'At issue'
-                    : 'Later advance application'
+                    ? t('At issue')
+                    : t('Later advance application')
                 }}</strong
               >
               <p class="text-xs text-muted">
                 {{ group.date }} ·
-                {{ group.effective ? 'Effective at cutoff' : 'Not effective'
+                {{
+                  group.effective
+                    ? t('Effective at cutoff')
+                    : t('Not effective')
                 }}{{
-                  group.reversed_on ? ' · reversed ' + group.reversed_on : ''
+                  group.reversed_on
+                    ? ' · ' + t('reversed') + ' ' + group.reversed_on
+                    : ''
                 }}
               </p>
             </div>
@@ -1308,7 +1354,7 @@ onMounted(() => load())
               color="neutral"
               variant="ghost"
               @click="begin('reverse-allocation', detail, group.journal_id)"
-              >Reverse allocation</UButton
+              >{{ t('Reverse allocation') }}</UButton
             >
           </div>
           <div
@@ -1327,9 +1373,9 @@ onMounted(() => load())
         v-if="!detail.refund_of_id"
         class="mt-5 border-t border-default pt-4"
       >
-        <h3 class="font-semibold">Refund history</h3>
+        <h3 class="font-semibold">{{ t('Refund history') }}</h3>
         <p v-if="!detail.refunds?.length" class="mt-2 text-sm text-muted">
-          No refunds recorded.
+          {{ t('No refunds recorded.') }}
         </p>
         <div
           v-for="refund in detail.refunds"
@@ -1345,7 +1391,7 @@ onMounted(() => load())
             </button>
             <p class="text-xs text-muted">
               {{ refund.date }} ·
-              {{ refund.effective ? 'Effective' : 'Not effective'
+              {{ refund.effective ? t('Effective') : t('Not effective')
               }}{{
                 refund.reversed_on ? ' · reversed ' + refund.reversed_on : ''
               }}

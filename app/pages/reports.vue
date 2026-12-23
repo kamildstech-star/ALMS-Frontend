@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { authError, authStatus } from '~/composables/useWorkspaceAuth'
 import { businessDate } from '~/utils/workspace'
+const { t } = useAlmsLocale()
 
 type Report = {
   key: string
@@ -420,12 +421,21 @@ function display(v: string | number | null | undefined, key?: string) {
     const [whole, cents] = text.split('.')
     return (whole ?? '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + cents
   }
-  return key && ['status', 'kind', 'operation', 'type', 'bucket'].includes(key)
-    ? text.replaceAll('_', ' ')
+  return key &&
+    [
+      'status',
+      'kind',
+      'operation',
+      'type',
+      'bucket',
+      'direction',
+      'event',
+    ].includes(key)
+    ? t(text.replaceAll('_', ' '))
     : text
 }
 onMounted(() => run())
-useSeoMeta({ title: 'Reports | ALMS' })
+useSeoMeta({ title: () => t('Reports | ALMS') })
 </script>
 <template>
   <section class="space-y-5">
@@ -433,18 +443,26 @@ useSeoMeta({ title: 'Reports | ALMS' })
       <p
         class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"
       >
-        Accounting
+        {{ t('Accounting') }}
       </p>
-      <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Reports</h1>
+      <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
+        {{ t('Reports') }}
+      </h1>
       <p class="mt-2 text-sm text-muted">
-        Financial reports, dated activity and control-account reconciliation.
+        {{
+          t(
+            'Financial reports, dated activity and control-account reconciliation.',
+          )
+        }}
       </p>
     </div>
     <div class="grid gap-4 xl:grid-cols-[240px_minmax(0,1fr)]">
       <UCard class="min-w-0 self-start">
         <template #header
-          ><h2 class="font-semibold">Report catalogue</h2>
-          <p class="text-xs text-muted">Choose a financial view</p></template
+          ><h2 class="font-semibold">{{ t('Report catalogue') }}</h2>
+          <p class="text-xs text-muted">
+            {{ t('Choose a financial view') }}
+          </p></template
         >
         <div class="grid grid-cols-2 gap-1 xl:grid-cols-1">
           <button
@@ -452,7 +470,7 @@ useSeoMeta({ title: 'Reports | ALMS' })
             :key="r.key"
             type="button"
             :aria-pressed="selected === r.key"
-            class="rounded-lg border px-3 py-2 text-left transition-colors"
+            class="rounded-lg border px-3 py-2 text-start transition-colors"
             :class="
               selected === r.key
                 ? 'border-primary/40 bg-primary/10 text-primary'
@@ -461,23 +479,23 @@ useSeoMeta({ title: 'Reports | ALMS' })
             :disabled="exporting"
             @click="choose(r.key)"
           >
-            <p class="text-sm font-semibold">{{ r.label }}</p>
-            <p class="hidden text-xs text-muted sm:block">{{ r.note }}</p>
+            <p class="text-sm font-semibold">{{ t(r.label) }}</p>
+            <p class="hidden text-xs text-muted sm:block">{{ t(r.note) }}</p>
           </button>
         </div>
       </UCard>
       <div class="min-w-0 space-y-4">
         <UCard class="min-w-0">
           <template #header
-            ><h2 class="text-lg font-semibold">{{ active.label }}</h2>
-            <p class="text-xs text-muted">{{ active.note }}</p></template
+            ><h2 class="text-lg font-semibold">{{ t(active.label) }}</h2>
+            <p class="text-xs text-muted">{{ t(active.note) }}</p></template
           >
           <form class="space-y-4" @submit.prevent="run(1)">
             <div class="grid gap-3 sm:grid-cols-2">
-              <UFormField v-if="!active.asOf" label="From" name="from"
+              <UFormField v-if="!active.asOf" :label="t('From')" name="from"
                 ><UInput v-model="from" type="date" required class="w-full"
               /></UFormField>
-              <UFormField :label="active.asOf ? 'As of' : 'To'" name="to"
+              <UFormField :label="active.asOf ? t('As of') : t('To')" name="to"
                 ><UInput v-model="to" type="date" required class="w-full"
               /></UFormField>
               <ReportRecordPicker
@@ -485,7 +503,7 @@ useSeoMeta({ title: 'Reports | ALMS' })
                 :key="selected + 'party'"
                 v-model="partyId"
                 entity="parties"
-                label="Party"
+                :label="t('Party')"
                 :required="active.partyRequired"
               />
               <ReportRecordPicker
@@ -493,14 +511,15 @@ useSeoMeta({ title: 'Reports | ALMS' })
                 :key="selected + 'account'"
                 v-model="accountId"
                 entity="accounts"
-                label="Account"
+                :label="t('Account')"
                 :required="active.accountRequired"
                 :controls="selected === 'journal'"
               />
               <label v-if="active.status" class="text-sm font-medium"
-                >Status / type<select
+                >{{ t('Status / type')
+                }}<select
                   v-model="status"
-                  aria-label="Status / type"
+                  :aria-label="t('Status / type')"
                   class="mt-1 block w-full rounded-md border border-default bg-default px-2 py-2"
                 >
                   <option
@@ -508,17 +527,17 @@ useSeoMeta({ title: 'Reports | ALMS' })
                     :key="value"
                     :value="value"
                   >
-                    {{ label }}
+                    {{ t(label) }}
                   </option>
                 </select></label
               >
               <UFormField
                 v-if="active.audit"
-                label="Event (optional)"
+                :label="t('Event (optional)')"
                 name="event"
                 ><UInput
                   v-model="auditEvent"
-                  placeholder="ledger.payment"
+                  :placeholder="t('ledger.payment')"
                   class="w-full"
               /></UFormField>
             </div>
@@ -527,11 +546,11 @@ useSeoMeta({ title: 'Reports | ALMS' })
               icon="i-lucide-filter"
               :loading="loading"
               :disabled="!!invalid || exporting"
-              >Run report</UButton
+              >{{ t('Run report') }}</UButton
             >
-            <span v-if="dirty && result" class="ml-2 text-xs text-muted"
-              >Apply changed filters before exporting.</span
-            >
+            <span v-if="dirty && result" class="ms-2 text-xs text-muted">{{
+              t('Apply changed filters before exporting.')
+            }}</span>
           </form>
         </UCard>
         <p
@@ -539,29 +558,29 @@ useSeoMeta({ title: 'Reports | ALMS' })
           role="alert"
           class="rounded-lg border border-error/30 p-3 text-sm text-error"
         >
-          {{ error }}
+          {{ t(error) }}
         </p>
         <p
           v-if="notice"
           role="status"
           class="rounded-lg bg-primary/10 p-3 text-sm text-primary"
         >
-          {{ notice }}
+          {{ t(notice) }}
         </p>
         <UCard v-if="result" class="min-w-0">
           <template #header>
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h2 class="text-lg font-semibold">{{ result.title }}</h2>
+                <h2 class="text-lg font-semibold">{{ t(result.title) }}</h2>
                 <p class="text-xs text-muted">
-                  {{ result.filters.from || 'As of' }}
-                  {{ result.filters.from ? 'to ' : ''
+                  {{ result.filters.from || t('As of') }}
+                  {{ result.filters.from ? t('to') + ' ' : ''
                   }}{{ result.filters.to }} · {{ result.currency }} ·
                   {{ result.timezone }}
                 </p>
                 <p class="text-xs text-muted">
-                  Generated {{ result.generated }} ·
-                  {{ result.meta.total }} rows
+                  {{ t('Generated') }} {{ result.generated }} ·
+                  {{ result.meta.total }} {{ t('rows') }}
                 </p>
               </div>
               <div v-if="canExport" class="flex flex-wrap gap-1">
@@ -595,14 +614,14 @@ useSeoMeta({ title: 'Reports | ALMS' })
                   color="neutral"
                   :disabled="!printUrl || loading || exporting"
                   @click="printReport"
-                  >Print</UButton
+                  >{{ t('Print') }}</UButton
                 >
               </div>
             </div>
           </template>
-          <p class="text-sm text-muted">{{ result.note }}</p>
+          <p class="text-sm text-muted">{{ t(result.note) }}</p>
           <p v-if="exporting" role="status" class="mt-2 text-sm text-muted">
-            Creating the complete filtered export…
+            {{ t('Creating the complete filtered export…') }}
           </p>
           <UButton
             v-if="lastExport"
@@ -611,7 +630,7 @@ useSeoMeta({ title: 'Reports | ALMS' })
             variant="soft"
             :disabled="exporting"
             @click="downloadAgain"
-            >Download last export again</UButton
+            >{{ t('Download last export again') }}</UButton
           >
           <div
             v-if="Object.keys(result.totals).length"
@@ -622,7 +641,7 @@ useSeoMeta({ title: 'Reports | ALMS' })
               :key="label"
               class="min-w-0 rounded-lg border border-default bg-elevated/40 p-3"
             >
-              <p class="text-xs text-muted">{{ label }}</p>
+              <p class="text-xs text-muted">{{ t(label) }}</p>
               <p
                 class="mt-1 break-all font-semibold tabular-nums"
                 :data-testid="'report-total-' + label"
@@ -634,14 +653,14 @@ useSeoMeta({ title: 'Reports | ALMS' })
           <div class="mt-4 overflow-x-auto">
             <table class="w-full min-w-[520px] text-sm">
               <thead
-                class="border-b border-default text-left text-xs text-muted"
+                class="border-b border-default text-start text-xs text-muted"
               >
                 <tr>
                   <th v-for="(label, k) in result.columns" :key="k" class="p-2">
-                    {{ label }}
+                    {{ t(label) }}
                   </th>
                   <th v-if="result.data.some((r) => r.journal_id)" class="p-2">
-                    Details
+                    {{ t('Details') }}
                   </th>
                 </tr>
               </thead>
@@ -666,7 +685,7 @@ useSeoMeta({ title: 'Reports | ALMS' })
                       size="xs"
                       variant="link"
                       @click="journalId = Number(row.journal_id)"
-                      >View journal</UButton
+                      >{{ t('View journal') }}</UButton
                     >
                   </td>
                 </tr>
@@ -676,7 +695,7 @@ useSeoMeta({ title: 'Reports | ALMS' })
               v-if="!result.data.length"
               class="p-5 text-center text-sm text-muted"
             >
-              No records match your filters.
+              {{ t('No records match your filters.') }}
             </p>
           </div>
           <div
@@ -687,9 +706,8 @@ useSeoMeta({ title: 'Reports | ALMS' })
               color="neutral"
               :disabled="loading || dirty || result.meta.current_page <= 1"
               @click="run(result.meta.current_page - 1)"
-              >Previous</UButton
-            ><span
-              >Page {{ result.meta.current_page }} of
+              >{{ t('Previous') }}</UButton><span
+              >{{ t('Page') }} {{ result.meta.current_page }} {{ t('of') }}
               {{ result.meta.last_page }}</span
             ><UButton
               variant="outline"
@@ -700,14 +718,16 @@ useSeoMeta({ title: 'Reports | ALMS' })
                 result.meta.current_page >= result.meta.last_page
               "
               @click="run(result.meta.current_page + 1)"
-              >Next</UButton
+              >{{ t('Next') }}</UButton
             >
           </div>
         </UCard>
         <UCard v-else class="min-w-0"
           ><p class="py-8 text-center text-sm text-muted">
             {{
-              loading ? 'Loading report…' : 'Choose filters and run the report.'
+              loading
+                ? t('Loading report…')
+                : t('Choose filters and run the report.')
             }}
           </p></UCard
         >
