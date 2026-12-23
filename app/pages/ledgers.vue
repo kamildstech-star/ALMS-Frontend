@@ -1,0 +1,31 @@
+<script setup lang="ts">
+const entity = ref<'parties' | 'accounts'>('parties')
+useSeoMeta({ title: 'Ledgers | ALMS' })
+</script>
+<template>
+  <section class="space-y-5">
+    <div>
+      <p
+        class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"
+      >
+        Accounting
+      </p>
+      <h1 class="text-3xl font-semibold tracking-tight">Ledgers</h1>
+      <p class="mt-2 text-sm text-muted">
+        Choose a party or cash/bank account to review dated statements.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <UButton
+        :variant="entity === 'parties' ? 'solid' : 'outline'"
+        @click="entity = 'parties'"
+        >Party ledgers</UButton
+      ><UButton
+        :variant="entity === 'accounts' ? 'solid' : 'outline'"
+        @click="entity = 'accounts'"
+        >Cash & bank ledgers</UButton
+      >
+    </div>
+    <DirectoryWorkspace :key="entity" :entity="entity" />
+  </section>
+</template>

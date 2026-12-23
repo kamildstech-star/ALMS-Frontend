@@ -37,7 +37,7 @@ test.beforeEach(async ({ page }) => {
         },
       })
     }
-    if (path === '/api/v1/health') {
+    if (path === '/api/v1/health' || path === '/api/v1/dashboard') {
       return route.fulfill({
         status: 503,
         json: { code: 'service_unavailable' },
@@ -61,7 +61,7 @@ for (const width of [375, 768, 1440]) {
       page.getByRole('heading', { name: 'Accounts dashboard' }),
     ).toBeVisible()
     await expect(page.getByText('API not connected')).toBeVisible()
-    await expect(page.getByLabel('Data not yet available')).toHaveCount(9)
+    await expect(page.getByLabel('Data not yet available')).toHaveCount(4)
     expect(
       await page
         .locator('body')

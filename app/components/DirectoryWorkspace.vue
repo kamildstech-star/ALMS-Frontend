@@ -40,6 +40,8 @@ type LedgerRow = {
   number: string
   operation: string
   reason: string | null
+  description: string
+  reference: string | null
   bucket: Bucket
   debit: string
   credit: string
@@ -73,6 +75,28 @@ const ledgerRows = ref<LedgerRow[]>([])
 const ledgerBalances = ref<Partial<Record<Bucket, string>>>({})
 const ledgerMeta = ref<Pagination>({ current_page: 1, last_page: 1, total: 0 })
 const asOf = ref('')
+const fromDate = ref('')
+const ledgerBucket = ref<Bucket | 'all'>('all')
+const ledgerOpening = ref<Partial<Record<Bucket, string>>>({})
+const ledgerDebits = ref<Partial<Record<Bucket, string>>>({})
+const ledgerCredits = ref<Partial<Record<Bucket, string>>>({})
+const applied = ref({ from: '', as_of: '', bucket: 'all' })
+const journalId = ref<number | null>(null)
+const route = useRoute()
+const ledgerDateError = computed(
+  () => !asOf.value || (!!fromDate.value && fromDate.value > asOf.value),
+)
+const ledgerDirty = computed(
+  () =>
+    fromDate.value !== applied.value.from ||
+    asOf.value !== applied.value.as_of ||
+    ledgerBucket.value !== applied.value.bucket,
+)
+const windowBuckets = computed(() =>
+  applied.value.bucket === 'all'
+    ? summaryBuckets.value
+    : [applied.value.bucket as Bucket],
+)
 const detailError = ref('')
 const date = () =>
   businessDate(
@@ -292,7 +316,22 @@ async function openDetail(
   detailBusy.value = true
   detailError.value = ''
   ledgerRows.value = []
-  if (!preserveDate) asOf.value = date()
+  if (!preserveDate) {
+    asOf.value = typeof route.query.to === 'string' ? route.query.to : date()
+    fromDate.value =
+      typeof route.query.from === 'string' ? route.query.from : ''
+    const requestedBucket = route.query.bucket
+    ledgerBucket.value =
+      typeof requestedBucket === 'string' &&
+      summaryBuckets.value.includes(requestedBucket as Bucket)
+        ? (requestedBucket as Bucket)
+        : 'all'
+  }
+  applied.value = {
+    from: fromDate.value,
+    as_of: asOf.value,
+    bucket: ledgerBucket.value,
+  }
   try {
     const result = await auth.api<{ data: Detail }>(
       path.value +
@@ -312,6 +351,12 @@ async function openDetail(
     detailBusy.value = false
   }
 }
+function ledgerParams() {
+  const params = new URLSearchParams({ as_of: applied.value.as_of })
+  if (applied.value.from) params.set('from', applied.value.from)
+  if (applied.value.bucket !== 'all') params.set('bucket', applied.value.bucket)
+  return params
+}
 async function fetchLedger(id: number, page = 1) {
   detailError.value = ''
   try {
@@ -320,24 +365,44 @@ async function fetchLedger(id: number, page = 1) {
       balances: Partial<Record<Bucket, string>>
       meta: Pagination
       as_of: string
+      opening: Partial<Record<Bucket, string>>
+      debits: Partial<Record<Bucket, string>>
+      credits: Partial<Record<Bucket, string>>
     }>(
       path.value +
         '/' +
         id +
         '/ledger?' +
-        new URLSearchParams({ page: String(page), as_of: asOf.value }),
+        new URLSearchParams({
+          ...Object.fromEntries(ledgerParams()),
+          page: String(page),
+        }),
     )
     ledgerRows.value = r.data
     ledgerMeta.value = r.meta
     ledgerBalances.value = r.balances
+    ledgerOpening.value = r.opening
+    ledgerDebits.value = r.debits
+    ledgerCredits.value = r.credits
   } catch (cause) {
     ledgerRows.value = []
     ledgerBalances.value = {}
+    ledgerOpening.value = {}
+    ledgerDebits.value = {}
+    ledgerCredits.value = {}
     detailError.value = describe(cause, 'Could not read the ledger.')
   }
 }
-async function changeLedger(page = 1) {
+async function changeLedger(page = 1, apply = false) {
   if (!detail.value || detailBusy.value) return
+  if (apply) {
+    if (ledgerDateError.value) return
+    applied.value = {
+      from: fromDate.value,
+      as_of: asOf.value,
+      bucket: ledgerBucket.value,
+    }
+  }
   detailBusy.value = true
   try {
     await fetchLedger(detail.value.id, page)
@@ -346,36 +411,37 @@ async function changeLedger(page = 1) {
   }
 }
 const exporting = ref(false)
-async function downloadStatement() {
+async function downloadStatement(format: 'csv' | 'pdf' | 'xlsx' = 'csv') {
   if (!detail.value || !canExport.value || exporting.value || detailBusy.value)
     return
   exporting.value = true
   detailError.value = ''
   try {
     const id = detail.value.id
-    const cutoff = asOf.value
+    const cutoff = applied.value.as_of
+    const params = ledgerParams()
+    params.set('format', format)
+    const mime = {
+      csv: 'text/csv',
+      pdf: 'application/pdf',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }[format]
     const response = await fetch(
-      path.value +
-        '/' +
-        id +
-        '/ledger/export?' +
-        new URLSearchParams({ as_of: cutoff }),
+      path.value + '/' + id + '/ledger/export?' + params,
       {
         credentials: 'same-origin',
-        headers: { Accept: 'text/csv, application/json' },
+        headers: { Accept: mime + ', application/json' },
         cache: 'no-store',
       },
     )
-    if (
-      !response.ok ||
-      !response.headers.get('content-type')?.includes('text/csv')
-    ) {
-      throw new Error('Export request failed: ' + response.status)
+    if (!response.ok || !response.headers.get('content-type')?.includes(mime)) {
+      const reply = await response.json().catch(() => ({}))
+      throw { data: reply, statusCode: response.status }
     }
     const href = URL.createObjectURL(await response.blob())
     const link = document.createElement('a')
     link.href = href
-    link.download = props.entity + '-' + id + '-' + cutoff + '.csv'
+    link.download = props.entity + '-' + id + '-' + cutoff + '.' + format
     document.body.append(link)
     link.click()
     link.remove()
@@ -383,13 +449,17 @@ async function downloadStatement() {
   } catch (cause) {
     detailError.value = describe(
       cause,
-      'Could not download CSV. Refresh and try again.',
+      'Could not download statement. Refresh and try again.',
     )
   } finally {
     exporting.value = false
   }
 }
-onMounted(() => load())
+onMounted(async () => {
+  await load()
+  const record = Number(route.query.record)
+  if (Number.isSafeInteger(record) && record > 0) await openDetail(record)
+})
 </script>
 
 <template>
@@ -793,12 +863,35 @@ onMounted(() => load())
       </div>
       <form
         class="mt-4 flex flex-wrap items-end gap-2"
-        @submit.prevent="changeLedger(1)"
+        @submit.prevent="changeLedger(1, true)"
       >
+        <UFormField label="Statement from" name="from"
+          ><UInput v-model="fromDate" type="date"
+        /></UFormField>
         <UFormField label="Statement as of" name="as_of"
           ><UInput v-model="asOf" type="date" required
         /></UFormField>
-        <UButton type="submit" variant="soft" :loading="detailBusy"
+        <label v-if="party" class="text-sm"
+          >Balance type<select
+            v-model="ledgerBucket"
+            aria-label="Balance type"
+            class="mt-1 block rounded-md border border-default bg-default px-2 py-2 text-sm"
+          >
+            <option value="all">All directions</option>
+            <option
+              v-for="bucket in summaryBuckets"
+              :key="bucket"
+              :value="bucket"
+            >
+              {{ bucketLabels[bucket] }}
+            </option>
+          </select></label
+        >
+        <UButton
+          type="submit"
+          variant="soft"
+          :disabled="ledgerDateError"
+          :loading="detailBusy"
           >Refresh statement</UButton
         >
         <UButton
@@ -808,11 +901,76 @@ onMounted(() => load())
           variant="outline"
           color="neutral"
           icon="i-lucide-download"
-          :disabled="detailBusy"
-          @click="downloadStatement"
+          :disabled="detailBusy || ledgerDirty || !!detailError"
+          @click="downloadStatement('csv')"
           >Export CSV</UButton
         >
+        <UButton
+          v-if="canExport"
+          type="button"
+          variant="outline"
+          color="neutral"
+          :disabled="detailBusy || exporting || ledgerDirty || !!detailError"
+          @click="downloadStatement('pdf')"
+          >Export PDF</UButton
+        >
+        <UButton
+          v-if="canExport"
+          type="button"
+          variant="outline"
+          color="neutral"
+          :disabled="detailBusy || exporting || ledgerDirty || !!detailError"
+          @click="downloadStatement('xlsx')"
+          >Export Excel</UButton
+        >
       </form>
+      <p v-if="ledgerDirty" class="mt-2 text-xs text-muted">
+        Apply the new filters before exporting.
+      </p>
+      <p class="mt-3 text-xs text-muted">
+        {{ applied.from || 'All history' }} to {{ applied.as_of }} · inclusive
+        business dates.
+      </p>
+      <div class="mt-3 overflow-x-auto">
+        <table class="w-full min-w-[520px] text-sm">
+          <thead class="border-b border-default text-left text-xs text-muted">
+            <tr>
+              <th class="p-2">Balance type</th>
+              <th class="p-2 text-right">Opening</th>
+              <th class="p-2 text-right">Debit</th>
+              <th class="p-2 text-right">Credit</th>
+              <th class="p-2 text-right">Closing</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="bucket in windowBuckets"
+              :key="bucket"
+              class="border-b border-default"
+            >
+              <td class="p-2">{{ bucketLabels[bucket] }}</td>
+              <td
+                class="p-2 whitespace-nowrap text-right tabular-nums"
+                :data-testid="'opening-' + bucket"
+              >
+                {{ money(ledgerOpening[bucket]) }}
+              </td>
+              <td class="p-2 whitespace-nowrap text-right tabular-nums">
+                {{ money(ledgerDebits[bucket]) }}
+              </td>
+              <td class="p-2 whitespace-nowrap text-right tabular-nums">
+                {{ money(ledgerCredits[bucket]) }}
+              </td>
+              <td
+                class="p-2 whitespace-nowrap text-right tabular-nums"
+                :data-testid="'closing-' + bucket"
+              >
+                {{ money(ledgerBalances[bucket]) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p class="mt-3 text-xs text-muted">
         Opening amounts are brought-forward totals, not legacy invoice-level
         history. Debits, credits and running balances come from posted entries.
@@ -837,9 +995,15 @@ onMounted(() => load())
             >
               <td class="p-2 whitespace-nowrap">{{ row.date }}</td>
               <td class="p-2">
-                <span class="font-medium">{{ row.number }}</span>
+                <UButton
+                  variant="link"
+                  class="p-0"
+                  @click="journalId = row.id"
+                  >{{ row.number }}</UButton
+                >
                 <p class="text-xs text-muted">
-                  {{ row.operation }}{{ row.reason ? ' · ' + row.reason : '' }}
+                  {{ row.description
+                  }}{{ row.reference ? ' · ' + row.reference : '' }}
                 </p>
               </td>
               <td class="p-2">{{ bucketLabels[row.bucket] }}</td>
@@ -859,7 +1023,7 @@ onMounted(() => load())
           v-if="!ledgerRows.length && !detailBusy"
           class="p-4 text-sm text-muted"
         >
-          No posted activity through this date.
+          No posted activity in this date window.
         </p>
       </div>
       <div class="mt-3 flex justify-between gap-2 text-sm text-muted">
@@ -962,5 +1126,6 @@ onMounted(() => load())
         </div>
       </template>
     </UCard>
+    <JournalDetail :journal-id="journalId" @close="journalId = null" />
   </section>
 </template>

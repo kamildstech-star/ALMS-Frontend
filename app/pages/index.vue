@@ -1,6 +1,45 @@
 <script setup lang="ts">
+import VueApexCharts from 'vue3-apexcharts'
+import type { ApexOptions } from 'apexcharts'
+import { authError } from '~/composables/useWorkspaceAuth'
 import { businessDate } from '~/utils/workspace'
 
+type Direction = 'ar' | 'ap'
+type Totals = Record<
+  | 'ar'
+  | 'ap'
+  | 'cash'
+  | 'customer_advance'
+  | 'supplier_advance'
+  | 'opening_cash'
+  | 'cash_seed'
+  | 'received'
+  | 'paid'
+  | 'refund_in'
+  | 'refund_out'
+  | 'cash_in'
+  | 'cash_out',
+  string
+>
+type Dashboard = {
+  from: string
+  as_of: string
+  currency: string
+  timezone: string
+  totals: Totals
+  aging: Record<Direction, Record<string, string>>
+  aging_difference: Record<Direction, string>
+  chart: { date: string; in: string; out: string }[]
+  chart_unit: string
+  top: Record<Direction, { id: number; name: string; balance: string }[]>
+  recent: {
+    id: number
+    number: string
+    business_date: string
+    operation: string
+    amount: string
+  }[]
+}
 const auth = useWorkspaceAuth()
 const today = businessDate(new Date(), auth.session.value?.company.timezone)
 const from = ref(today.slice(0, 7) + '-01')
@@ -11,35 +50,153 @@ const dateError = computed(
 )
 const cards = [
   {
+    key: 'ar',
     title: 'Outstanding receivables',
     detail: 'As of end date',
     icon: 'i-lucide-arrow-down-left',
     href: '/receivables',
   },
   {
+    key: 'ap',
     title: 'Outstanding payables',
     detail: 'As of end date',
     icon: 'i-lucide-arrow-up-right',
     href: '/payables',
   },
   {
+    key: 'received',
     title: 'Payments received',
-    detail: 'Over selected period',
+    detail: 'Period · net receipt reversals',
     icon: 'i-lucide-banknote-arrow-down',
     href: '/payments',
   },
   {
+    key: 'paid',
     title: 'Payments made',
-    detail: 'Over selected period',
+    detail: 'Period · net payment reversals',
     icon: 'i-lucide-banknote-arrow-up',
     href: '/payments',
   },
 ] as const
-const { data, status, refresh } = useFetch<{ data: { status: string } }>(
-  '/api/v1/health',
-  { server: false, retry: 0 },
-)
-const available = computed(() => data.value?.data.status === 'ready')
+const data = ref<Dashboard | null>(null)
+const busy = ref(false)
+const error = ref('')
+const journalId = ref<number | null>(null)
+const colorMode = useColorMode()
+const ages = [
+  ['not_due', 'Not due'],
+  ['1_30', '1–30 days'],
+  ['31_60', '31–60 days'],
+  ['61_90', '61–90 days'],
+  ['91_plus', '91+ days'],
+  ['brought_forward', 'Brought forward (age unknown)'],
+] as const
+const directions = [
+  { key: 'ar', label: 'Receivables', top: 'Top debtors' },
+  { key: 'ap', label: 'Payables', top: 'Top creditors' },
+] as const
+const cashItems = [
+  { key: 'opening_cash', label: 'Opening cash' },
+  { key: 'cash_seed', label: 'Cash brought forward in period' },
+  { key: 'cash_in', label: 'Cash inflow' },
+  { key: 'cash_out', label: 'Cash outflow' },
+  { key: 'refund_in', label: 'Supplier refunds (net)' },
+  { key: 'refund_out', label: 'Customer refunds (net)' },
+] as const
+function money(value?: string) {
+  if (value === undefined) return '—'
+  const [whole, cents = '00'] = value.split('.')
+  return (
+    (data.value?.currency ?? 'PKR') +
+    ' ' +
+    (whole ?? '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',') +
+    '.' +
+    cents
+  )
+}
+let seq = 0
+async function load(apply = false) {
+  if (apply) {
+    if (dateError.value) return
+    requested.value = { from: from.value, to: to.value }
+  }
+  const token = ++seq
+  busy.value = true
+  data.value = null
+  error.value = ''
+  try {
+    const r = await auth.api<{ data: Dashboard }>(
+      '/api/v1/dashboard?' + new URLSearchParams(requested.value),
+    )
+    if (token === seq) data.value = r.data
+  } catch (cause) {
+    if (token === seq)
+      error.value = authError(
+        cause,
+        'Could not load live balances. Check the connection and retry.',
+      )
+  } finally {
+    if (token === seq) busy.value = false
+  }
+}
+const series = computed(() => [
+  {
+    name: 'Cash inflow',
+    data: (data.value?.chart ?? []).map((v) => Number(v.in)),
+  },
+  {
+    name: 'Cash outflow',
+    data: (data.value?.chart ?? []).map((v) => Number(v.out)),
+  },
+])
+const chartOptions = computed<ApexOptions>(() => ({
+  chart: {
+    type: 'bar',
+    toolbar: { show: false },
+    animations: { enabled: false },
+    background: 'transparent',
+    fontFamily: 'inherit',
+    foreColor: colorMode.value === 'dark' ? '#cbd5e1' : '#475569',
+  },
+  colors: ['#0d9488', '#d97706'],
+  plotOptions: { bar: { borderRadius: 3, columnWidth: '65%' } },
+  dataLabels: { enabled: false },
+  stroke: { width: 0 },
+  grid: { borderColor: colorMode.value === 'dark' ? '#334155' : '#e2e8f0' },
+  theme: { mode: colorMode.value === 'dark' ? 'dark' : 'light' },
+  xaxis: {
+    categories: (data.value?.chart ?? []).map((row) => row.date),
+    labels: { rotate: -45, hideOverlappingLabels: true, trim: true },
+  },
+  yaxis: {
+    labels: {
+      formatter: (value) =>
+        new Intl.NumberFormat('en', {
+          notation: 'compact',
+          maximumFractionDigits: 1,
+        }).format(value),
+    },
+  },
+  legend: { position: 'top' },
+  tooltip: {
+    y: {
+      formatter: (_value, options) =>
+        money(
+          data.value?.chart[options?.dataPointIndex ?? 0]?.[
+            options?.seriesIndex === 0 ? 'in' : 'out'
+          ],
+        ),
+    },
+  },
+}))
+const refreshOnFocus = () => {
+  if (!busy.value) void load()
+}
+onMounted(() => {
+  void load()
+  window.addEventListener('focus', refreshOnFocus)
+})
+onUnmounted(() => window.removeEventListener('focus', refreshOnFocus))
 useSeoMeta({ title: 'Dashboard | ALMS' })
 </script>
 
@@ -55,14 +212,14 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
         <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
           Accounts dashboard
         </h1>
-        <p class="mt-2 max-w-prose text-sm text-muted">
-          Review money owed, payments, and activity in one place.
+        <p class="mt-2 text-sm text-muted">
+          Live posted balances and cash activity, in one place.
         </p>
       </div>
       <form
         class="grid grid-cols-2 gap-2 sm:flex sm:items-end"
         aria-label="Dashboard date range"
-        @submit.prevent="!dateError && (requested = { from, to })"
+        @submit.prevent="load(true)"
       >
         <UFormField label="From" name="from"
           ><UInput v-model="from" type="date" required class="w-full"
@@ -81,36 +238,46 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
           color="neutral"
           icon="i-lucide-calendar-range"
           :disabled="dateError"
+          :loading="busy"
           class="col-span-2 justify-center"
           >Apply dates</UButton
         >
       </form>
     </div>
-
     <div
       class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
     >
       <p aria-live="polite">
         {{ requested.from }} to {{ requested.to }} ·
-        {{ auth.session.value?.company.currency ?? 'PKR' }} ·
-        {{ auth.session.value?.company.timezone ?? 'Asia/Karachi' }}
-      </p>
-      <p aria-live="polite">
-        <span
-          class="mr-1.5 inline-block size-2 rounded-full"
-          :class="available ? 'bg-primary' : 'bg-muted'"
-        />{{
-          status === 'pending'
-            ? 'Checking connection…'
-            : available
-              ? 'API connected'
-              : 'API not connected'
+        {{ data?.currency ?? auth.session.value?.company.currency ?? 'PKR' }} ·
+        {{
+          data?.timezone ??
+          auth.session.value?.company.timezone ??
+          'Asia/Karachi'
         }}
       </p>
+      <div class="flex items-center gap-2">
+        <span role="status">{{
+          busy ? 'Loading balances…' : data ? 'Live data' : 'API not connected'
+        }}</span><UButton
+          size="xs"
+          variant="ghost"
+          icon="i-lucide-refresh-cw"
+          :loading="busy"
+          @click="load()"
+          >Refresh</UButton
+        >
+      </div>
     </div>
-
+    <p
+      v-if="error"
+      role="alert"
+      class="rounded-lg border border-error/30 bg-error/5 p-3 text-sm text-error"
+    >
+      {{ error }}
+    </p>
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <UCard v-for="card in cards" :key="card.title" class="bg-default">
+      <UCard v-for="card in cards" :key="card.key" class="min-w-0 bg-default">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-semibold">{{ card.title }}</h2>
           <span
@@ -119,130 +286,249 @@ useSeoMeta({ title: 'Dashboard | ALMS' })
           /></span>
         </div>
         <p
-          class="mt-4 text-3xl font-semibold tabular-nums"
-          aria-label="Data not yet available"
+          class="mt-4 break-all text-2xl font-semibold tabular-nums"
+          :data-testid="'kpi-' + card.key"
+          :aria-label="data ? undefined : 'Data not yet available'"
         >
-          —
+          {{ money(data?.totals[card.key]) }}
         </p>
         <div class="mt-2 flex items-center justify-between gap-2 text-xs">
           <p class="text-muted">{{ card.detail }}</p>
           <NuxtLink
             :to="card.href"
             class="font-medium text-primary hover:underline"
-            >View section</NuxtLink
+            >View</NuxtLink
           >
         </div>
       </UCard>
     </div>
-
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
-      <UCard class="bg-default xl:col-span-8">
+      <UCard class="min-w-0 xl:col-span-8">
         <template #header
           ><h2 class="font-semibold">Cash flow</h2>
           <p class="mt-1 text-xs text-muted">
-            Receipts and payments in the selected period
+            Actual inflows and outflows, including refunds and dated reversals.
+            Opening cash is separate.
           </p></template
         >
         <div
-          class="grid min-h-48 place-items-center rounded-xl border border-dashed border-default bg-elevated/30 px-4 text-center"
+          v-if="
+            data && data.chart.some((v) => v.in !== '0.00' || v.out !== '0.00')
+          "
+          class="min-w-0"
         >
-          <div>
-            <UIcon
-              name="i-lucide-chart-no-axes-combined"
-              class="mx-auto mb-2 size-7 text-muted"
-            />
-            <p class="text-sm font-medium">
-              Cash flow data isn’t available yet
-            </p>
-            <p class="mt-1 text-xs text-muted">
-              No values are shown until reporting is connected.
+          <VueApexCharts
+            type="bar"
+            height="270"
+            :options="chartOptions"
+            :series="series"
+          />
+          <details class="mt-2">
+            <summary class="cursor-pointer text-sm text-primary">
+              View exact chart values
+            </summary>
+            <div class="max-h-64 overflow-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left">
+                    <th>Date</th>
+                    <th class="text-right">In</th>
+                    <th class="text-right">Out</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="row in data.chart"
+                    :key="row.date"
+                    class="border-b border-default"
+                  >
+                    <td>{{ row.date }}</td>
+                    <td class="text-right tabular-nums">{{ money(row.in) }}</td>
+                    <td class="text-right tabular-nums">
+                      {{ money(row.out) }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+        <div
+          v-else
+          class="grid min-h-48 place-items-center rounded-xl border border-dashed border-default bg-elevated/30 p-4 text-center text-sm text-muted"
+        >
+          {{
+            data
+              ? 'No cash movements in this period.'
+              : 'Cash flow unavailable.'
+          }}
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-2 border-t border-default pt-3">
+          <div v-for="item in cashItems" :key="item.key">
+            <p class="text-xs text-muted">{{ item.label }}</p>
+            <p class="break-all text-sm font-semibold tabular-nums">
+              {{ money(data?.totals[item.key]) }}
             </p>
           </div>
         </div>
       </UCard>
-      <UCard class="bg-default xl:col-span-4">
+      <UCard class="min-w-0 xl:col-span-4">
         <template #header
-          ><h2 class="font-semibold">Outstanding by age</h2>
+          ><h2 class="font-semibold">Cash & bank balance</h2>
           <p class="mt-1 text-xs text-muted">
-            Open amounts as of the end date
+            Closing balance at end date
+          </p></template
+        >
+        <p
+          class="break-all text-2xl font-semibold tabular-nums"
+          data-testid="cash-closing"
+        >
+          {{ money(data?.totals.cash) }}
+        </p>
+        <NuxtLink to="/accounts" class="mt-2 inline-block text-sm text-primary"
+          >Account statements →</NuxtLink
+        >
+        <div class="mt-5 space-y-4 border-t border-default pt-4">
+          <div>
+            <p class="text-xs text-muted">Customer advances</p>
+            <p class="break-all font-semibold tabular-nums">
+              {{ money(data?.totals.customer_advance) }}
+            </p>
+          </div>
+          <div>
+            <p class="text-xs text-muted">Supplier advances</p>
+            <p class="break-all font-semibold tabular-nums">
+              {{ money(data?.totals.supplier_advance) }}
+            </p>
+          </div>
+        </div>
+        <p class="mt-3 text-xs text-muted">
+          Advances are reported separately, not netted against dues.
+        </p>
+      </UCard>
+    </div>
+    <div class="grid gap-4 xl:grid-cols-2">
+      <UCard
+        v-for="direction in directions"
+        :key="direction.key"
+        class="min-w-0"
+      >
+        <template #header
+          ><h2 class="font-semibold">{{ direction.label }} aging</h2>
+          <p class="text-xs text-muted">
+            Remaining due at cutoff, grouped by overdue days
           </p></template
         >
         <dl class="divide-y divide-default">
           <div
-            v-for="bucket in [
-              'Not due',
-              '1–30 days',
-              '31–60 days',
-              '61–90 days',
-              '91+ days',
-            ]"
-            :key="bucket"
-            class="flex justify-between py-2.5 text-sm"
+            v-for="[key, label] in ages"
+            :key="key"
+            class="flex items-center justify-between gap-2 py-2.5 text-sm"
           >
-            <dt class="text-muted">{{ bucket }}</dt>
-            <dd class="tabular-nums" aria-label="Data not yet available">—</dd>
+            <dt class="text-muted">{{ label }}</dt>
+            <dd
+              class="break-all text-right tabular-nums"
+              :data-testid="'age-' + direction.key + '-' + key"
+            >
+              {{ money(data?.aging[direction.key][key]) }}
+            </dd>
           </div>
         </dl>
-      </UCard>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
-      <UCard class="min-w-0 bg-default xl:col-span-8">
-        <template #header
-          ><h2 class="font-semibold">Recent transactions</h2></template
+        <p
+          v-if="data && data.aging_difference[direction.key] !== '0.00'"
+          role="alert"
+          class="mt-3 text-sm text-error"
         >
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-72 text-left text-sm">
-            <thead class="border-b border-default text-xs text-muted">
-              <tr>
-                <th scope="col" class="pb-3">Date</th>
-                <th scope="col" class="pb-3">Reference</th>
-                <th scope="col" class="pb-3 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td colspan="3" class="py-6 text-center text-muted">
-                  Transaction history isn’t available yet.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </UCard>
-      <UCard class="bg-default xl:col-span-4">
-        <template #header><h2 class="font-semibold">Quick links</h2></template>
-        <div class="flex flex-wrap gap-2">
-          <UButton
-            to="/parties"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-contact-round"
-            >Parties</UButton
-          >
-          <UButton
-            to="/invoices"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-file-text"
-            >Invoices</UButton
-          >
-          <UButton
-            to="/payments"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-credit-card"
-            >Payments</UButton
-          >
-          <UButton
-            variant="ghost"
-            icon="i-lucide-refresh-cw"
-            :loading="status === 'pending'"
-            @click="refresh()"
-            >Check connection</UButton
-          >
-        </div>
+          Aging does not reconcile with the ledger. Difference:
+          {{ money(data.aging_difference[direction.key]) }}
+        </p>
       </UCard>
     </div>
+    <div class="grid gap-4 xl:grid-cols-2">
+      <UCard
+        v-for="direction in directions"
+        :key="direction.key"
+        class="min-w-0"
+      >
+        <template #header
+          ><h2 class="font-semibold">{{ direction.top }}</h2></template
+        >
+        <ul
+          v-if="data?.top[direction.key].length"
+          class="divide-y divide-default"
+        >
+          <li
+            v-for="party in data.top[direction.key]"
+            :key="party.id"
+            class="flex items-center justify-between gap-2 py-2 text-sm"
+          >
+            <NuxtLink
+              class="text-primary hover:underline"
+              :to="{
+                path: '/parties',
+                query: {
+                  record: party.id,
+                  from: requested.from,
+                  to: requested.to,
+                  bucket: direction.key,
+                },
+              }"
+              >{{ party.name }}</NuxtLink><strong
+              class="break-all tabular-nums"
+              >{{ money(party.balance) }}</strong
+            >
+          </li>
+        </ul>
+        <p v-else class="text-sm text-muted">
+          {{ data ? 'No outstanding balances.' : 'Unavailable.' }}
+        </p>
+      </UCard>
+    </div>
+    <UCard class="min-w-0">
+      <template #header
+        ><h2 class="font-semibold">Recent transactions</h2>
+        <p class="text-xs text-muted">
+          Latest posted journals within selected dates
+        </p></template
+      >
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-96 text-sm">
+          <thead class="border-b border-default text-left text-xs text-muted">
+            <tr>
+              <th class="p-2">Date</th>
+              <th class="p-2">Reference</th>
+              <th class="p-2">Type</th>
+              <th class="p-2 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in data?.recent ?? []"
+              :key="row.id"
+              class="border-b border-default"
+            >
+              <td class="p-2 whitespace-nowrap">{{ row.business_date }}</td>
+              <td class="p-2">
+                <UButton variant="link" @click="journalId = row.id">{{
+                  row.number
+                }}</UButton>
+              </td>
+              <td class="p-2">{{ row.operation.replaceAll('_', ' ') }}</td>
+              <td class="p-2 text-right tabular-nums">
+                {{ money(row.amount) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-if="!data?.recent.length" class="p-4 text-center text-sm text-muted">
+        {{
+          data
+            ? 'No posted transactions in this period.'
+            : 'Transaction history unavailable.'
+        }}
+      </p>
+    </UCard>
+    <JournalDetail :journal-id="journalId" @close="journalId = null" />
   </section>
 </template>
