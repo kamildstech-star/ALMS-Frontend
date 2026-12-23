@@ -36,6 +36,13 @@ export const navigation = [
   },
   {
     group: 'Transactions',
+    label: 'Supplier bills',
+    to: '/bills',
+    icon: 'i-lucide-receipt-text',
+    description: 'Supplier bills and purchase obligations.',
+  },
+  {
+    group: 'Transactions',
     label: 'Payments',
     to: '/payments',
     icon: 'i-lucide-credit-card',
